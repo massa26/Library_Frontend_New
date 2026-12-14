@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:frontend/controllers/auth/congratulation_controller.dart';
+import 'package:frontend/controllers/congratulation_controller.dart';
 import 'package:frontend/core/constants/app_assets.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/widgets/custom_button.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class CongratulationView extends GetView<CongratulationController> {
   const CongratulationView({super.key});
@@ -18,7 +19,7 @@ class CongratulationView extends GetView<CongratulationController> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(
+                SvgPicture.asset(
                   AppAssets.congratulation,
                   width: 170,
                   fit: BoxFit.contain,

@@ -1,39 +1,22 @@
 // lib/services/auth_service.dart
+import 'package:frontend/core/constants/api_constants.dart';
 import 'package:frontend/models/user_model.dart';
 
 class AuthService {
-  /// Sends a registration request to the Laravel REST API.
   Future<AuthResponseModel> register({
     required String name,
     required String phoneNumber,
     required String password,
   }) async {
-    // TODO: Connect to ApiConstants.register via HTTP POST and parse AuthResponseModel.fromJson(responseBody)
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    return AuthResponseModel(
-      user: UserModel(
-        name: name.trim(),
-        phoneNumber: phoneNumber.trim(),
-      ),
-      message: 'Account created successfully',
-    );
+    // TODO: HTTP POST to ApiConstants.register -> AuthResponseModel.fromJson(response)
+    throw UnimplementedError('Connect ${ApiConstants.register} to Laravel API');
   }
 
-  /// Sends a login request to the Laravel REST API.
   Future<AuthResponseModel> login({
     required String phoneNumber,
     required String password,
   }) async {
-    // TODO: Connect to ApiConstants.login via HTTP POST and parse AuthResponseModel.fromJson(responseBody)
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    return AuthResponseModel(
-      user: UserModel(
-        name: '',
-        phoneNumber: phoneNumber.trim(),
-      ),
-      message: 'Logged in successfully',
-    );
+    // TODO: HTTP POST to ApiConstants.login -> AuthResponseModel.fromJson(response)
+    throw UnimplementedError('Connect ${ApiConstants.login} to Laravel API');
   }
 }

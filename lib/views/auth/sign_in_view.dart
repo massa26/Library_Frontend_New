@@ -1,7 +1,7 @@
 // lib/views/auth/sign_in_view.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:frontend/controllers/auth/sign_in_controller.dart';
+import 'package:frontend/controllers/sign_in_controller.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/widgets/custom_app_bar.dart';
 import 'package:frontend/widgets/custom_button.dart';

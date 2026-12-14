@@ -2,5 +2,5 @@
 class AppAssets {
   AppAssets._();
 
-  static const String congratulation = 'assets/images/congratulation.png';
+  static const String congratulation = 'assets/images/congratulation.svg';
 }

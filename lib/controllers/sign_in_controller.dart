@@ -7,8 +7,7 @@ import 'package:frontend/models/user_model.dart';
 import 'package:frontend/services/auth_service.dart';
 
 class SignInController extends GetxController {
-  final AuthService _authService;
-
+final AuthService _authService;
   SignInController(this._authService);
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();

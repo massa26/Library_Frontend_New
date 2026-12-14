@@ -1,7 +1,7 @@
 // lib/views/auth/splash_view.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:frontend/controllers/auth/splash_controller.dart';
+import 'package:frontend/controllers/splash_controller.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/views/auth/widgets/kitabi_logo_icon.dart';
 

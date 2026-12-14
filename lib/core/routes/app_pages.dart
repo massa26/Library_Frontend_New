@@ -3,11 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'app_routes.dart';
-import 'package:frontend/controllers/auth/auth_binding.dart';
+import 'package:frontend/bindings/auth_binding.dart';
+import 'package:frontend/bindings/borrowings_binding.dart';
+import 'package:frontend/bindings/profile_binding.dart';
 import 'package:frontend/views/auth/congratulation_view.dart';
 import 'package:frontend/views/auth/sign_in_view.dart';
 import 'package:frontend/views/auth/sign_up_view.dart';
 import 'package:frontend/views/auth/splash_view.dart';
+import 'package:frontend/views/borrowings/my_borrowings_view.dart';
+import 'package:frontend/views/borrowings/order_details_view.dart';
+import 'package:frontend/views/profile/address_view.dart';
+import 'package:frontend/views/profile/favorites_view.dart';
+import 'package:frontend/views/profile/my_account_view.dart';
+import 'package:frontend/views/profile/profile_view.dart';
+
 
 class AppPages {
   AppPages._();
@@ -73,8 +82,7 @@ class AppPages {
       name: AppRoutes.notifications,
       page: () => const _PlaceholderPage(title: 'Notifications'),
     ),
-
-    // 5. Cart & Orders
+// 5. Cart & Orders
     GetPage(
       name: AppRoutes.cart,
       page: () => const _PlaceholderPage(title: 'My Cart'),
@@ -85,30 +93,38 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.myBorrowings,
-      page: () => const _PlaceholderPage(title: 'My Borrowings'),
+      page: () => const MyBorrowingsView(),
+      binding: BorrowingsBinding(),
     ),
     GetPage(
       name: AppRoutes.orderDetails,
-      page: () => const _PlaceholderPage(title: 'Order Details'),
+      page: () => const OrderDetailsView(),
+      binding: OrderDetailsBinding(),
     ),
 
     // 6. Profile & Account
     GetPage(
       name: AppRoutes.profile,
-      page: () => const _PlaceholderPage(title: 'Profile'),
+      page: () => const ProfileView(),
+      binding: ProfileBinding(),
     ),
     GetPage(
       name: AppRoutes.myAccount,
-      page: () => const _PlaceholderPage(title: 'My Account'),
+      page: () => const MyAccountView(),
+      binding: MyAccountBinding(),
     ),
     GetPage(
       name: AppRoutes.address,
-      page: () => const _PlaceholderPage(title: 'Address'),
+      page: () => const AddressView(),
+      binding: AddressBinding(),
     ),
     GetPage(
       name: AppRoutes.favorites,
-      page: () => const _PlaceholderPage(title: 'Favorites'),
+      page: () => const FavoritesView(),
+      binding: FavoritesBinding(),
     ),
+
+
   ];
 }
 
