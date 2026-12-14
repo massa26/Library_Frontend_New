@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'app_routes.dart';
+import 'package:frontend/controllers/auth/auth_binding.dart';
+import 'package:frontend/views/auth/congratulation_view.dart';
+import 'package:frontend/views/auth/sign_in_view.dart';
+import 'package:frontend/views/auth/sign_up_view.dart';
+import 'package:frontend/views/auth/splash_view.dart';
 
 class AppPages {
   AppPages._();
@@ -10,26 +15,29 @@ class AppPages {
   static const String initial = AppRoutes.splash;
 
   static final List<GetPage> routes = [
-    // 1. Onboarding / Splash
+// 1. Onboarding / Splash
     GetPage(
       name: AppRoutes.splash,
-      page: () => const _PlaceholderPage(title: 'Splash Screen'),
+      page: () => const SplashView(),
+      binding: SplashBinding(),
     ),
 
     // 2. Authentication (Sign Up & Sign In)
     GetPage(
       name: AppRoutes.signUp,
-      page: () => const _PlaceholderPage(title: 'Sign Up'),
+      page: () => const SignUpView(),
+      binding: SignUpBinding(),
     ),
     GetPage(
       name: AppRoutes.signIn,
-      page: () => const _PlaceholderPage(title: 'Sign In'),
+      page: () => const SignInView(),
+      binding: SignInBinding(),
     ),
     GetPage(
       name: AppRoutes.congratulation,
-      page: () => const _PlaceholderPage(title: 'congratulation'),
+      page: () => const CongratulationView(),
+      binding: CongratulationBinding(),
     ),
-
     // 3. Main Navigation & Home
     GetPage(
       name: AppRoutes.mainLayout,
