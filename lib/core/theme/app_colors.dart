@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import "package:material_ui/material_ui.dart";
 
 class AppColors {
   AppColors._();
 
   // Primary (البترولي الأساسي ودرجاته)
-  static const Color primary = Color(0xFF1F4E5B);      // Primary 500
+  static const Color primary = Color(0xFF1F4E5B); // Primary 500
   static const Color primaryLight = Color(0xFFE6EFF1); // Primary 100
-  static const Color primary50 = Color(0xFFF2F7F8);    // Primary 50
+  static const Color primary50 = Color(0xFFF2F7F8); // Primary 50
 
   // Greyscale
   static const Color grey50 = Color(0xFFFAFAFA);
@@ -24,7 +24,7 @@ class AppColors {
   static const Color white = Color(0xFFFFFFFF);
   static const Color yellow = Color(0xFFFBAE05); // نجوم التقييم
   static const Color orange = Color(0xFFFF8C39);
-  static const Color red = Color(0xFFEF5A56);    // Logout والتنبيهات
+  static const Color red = Color(0xFFEF5A56); // Logout والتنبيهات
   static const Color danger = Color(0xFFFF0000); // زر Cancel Order
   static const Color blue = Color(0xFF3784FB);
 }

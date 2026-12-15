@@ -1,22 +1,30 @@
-// lib/core/routes/app_pages.dart
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'app_routes.dart';
 
+// Implemented screens
+import '../../views/home/home_page.dart';
+import '../../views/categories/categories_page.dart';
+import '../../views/search/search_page.dart';
+import '../../views/alerts/alerts_page.dart';
+import '../../views/cart/cart_page.dart';
+import '../../views/confirm_order/confirm_order_page.dart';
+
+// Placeholder widget
+import 'package:flutter/material.dart';
+
 class AppPages {
   AppPages._();
 
-  static const String initial = AppRoutes.splash;
+  // Start from Home
+  static const String initial = AppRoutes.home;
 
   static final List<GetPage> routes = [
-    // 1. Onboarding / Splash
+    // Splash & Authentication
     GetPage(
       name: AppRoutes.splash,
       page: () => const _PlaceholderPage(title: 'Splash Screen'),
     ),
-
-    // 2. Authentication (Sign Up & Sign In)
     GetPage(
       name: AppRoutes.signUp,
       page: () => const _PlaceholderPage(title: 'Sign Up'),
@@ -27,18 +35,15 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.congratulation,
-      page: () => const _PlaceholderPage(title: 'congratulation'),
+      page: () => const _PlaceholderPage(title: 'Congratulation'),
     ),
 
-    // 3. Main Navigation & Home
+    // Main Navigation & Home
     GetPage(
       name: AppRoutes.mainLayout,
       page: () => const _PlaceholderPage(title: 'Main Layout'),
     ),
-    GetPage(
-      name: AppRoutes.home,
-      page: () => const _PlaceholderPage(title: 'Home'),
-    ),
+    GetPage(name: AppRoutes.home, page: () => const HomePage()),
     GetPage(
       name: AppRoutes.bookDetails,
       page: () => const _PlaceholderPage(title: 'Book Details'),
@@ -52,29 +57,14 @@ class AppPages {
       page: () => const _PlaceholderPage(title: 'Author Details'),
     ),
 
-    // 4. Categories, Search & Notifications
-    GetPage(
-      name: AppRoutes.categories,
-      page: () => const _PlaceholderPage(title: 'Categories'),
-    ),
-    GetPage(
-      name: AppRoutes.search,
-      page: () => const _PlaceholderPage(title: 'Search'),
-    ),
-    GetPage(
-      name: AppRoutes.notifications,
-      page: () => const _PlaceholderPage(title: 'Notifications'),
-    ),
+    // Categories, Search & Notifications
+    GetPage(name: AppRoutes.categories, page: () => const CategoriesPage()),
+    GetPage(name: AppRoutes.search, page: () => const SearchPage()),
+    GetPage(name: AppRoutes.notifications, page: () => const AlertsPage()),
 
-    // 5. Cart & Orders
-    GetPage(
-      name: AppRoutes.cart,
-      page: () => const _PlaceholderPage(title: 'My Cart'),
-    ),
-    GetPage(
-      name: AppRoutes.confirmOrder,
-      page: () => const _PlaceholderPage(title: 'Confirm Order'),
-    ),
+    // Cart & Orders
+    GetPage(name: AppRoutes.cart, page: () => const CartPage()),
+    GetPage(name: AppRoutes.confirmOrder, page: () => const ConfirmOrderPage()),
     GetPage(
       name: AppRoutes.myBorrowings,
       page: () => const _PlaceholderPage(title: 'My Borrowings'),
@@ -84,7 +74,7 @@ class AppPages {
       page: () => const _PlaceholderPage(title: 'Order Details'),
     ),
 
-    // 6. Profile & Account
+    // Profile & Account
     GetPage(
       name: AppRoutes.profile,
       page: () => const _PlaceholderPage(title: 'Profile'),
@@ -104,9 +94,9 @@ class AppPages {
   ];
 }
 
-/// شاشة مؤقتة لأي مسار لسا ما انبنت شاشته الحقيقية
 class _PlaceholderPage extends StatelessWidget {
   final String title;
+
   const _PlaceholderPage({required this.title});
 
   @override
