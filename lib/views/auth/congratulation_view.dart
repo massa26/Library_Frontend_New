@@ -37,7 +37,7 @@ class CongratulationView extends GetView<CongratulationController> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'your account is complete, please enjoy the\nbest menu from us.',
+                  'Your account is complete, please enjoy the\nbest books from us.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.grey500,

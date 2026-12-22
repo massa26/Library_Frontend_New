@@ -32,7 +32,7 @@ class SignUpView extends GetView<SignUpController> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Create account and choose favorite menu',
+                  'Create account and choose your favorite books',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.grey500,
                       ),
