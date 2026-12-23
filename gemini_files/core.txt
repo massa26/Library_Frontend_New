@@ -1,0 +1,290 @@
+
+
+=== lib/core/routes/app_navigation.dart ===
+import 'package:get/get.dart';
+
+import 'app_routes.dart';
+
+/// Bottom-bar navigation. Keeps the stack at most [home, current tab].
+abstract final class AppNavigation {
+  static const _tabs = [
+    AppRoutes.home,
+    AppRoutes.categories,
+    AppRoutes.favorites,
+    AppRoutes.cart,
+    AppRoutes.profile,
+  ];
+
+  static void switchTab({required int from, required int to}) {
+    if (from == to) return;
+
+    // Profile and Favorites are temporarily disabled.
+    if (to == 2 || to == 4) return;
+
+    if (to == 0) {
+      Get.until((route) => route.isFirst);
+    } else if (from == 0) {
+      Get.toNamed(_tabs[to]);
+    } else {
+      Get.offNamed(_tabs[to]);
+    }
+  }
+}
+
+
+=== lib/core/routes/app_pages.dart ===
+import 'package:get/get.dart';
+
+import '../../bindings/home_binding.dart';
+import '../../bindings/page_bindings.dart';
+import '../../views/alerts/alerts_page.dart';
+import '../../views/book_details/book_details_page.dart';
+import '../../views/cart/cart_page.dart';
+import '../../views/categories/categories_page.dart';
+import '../../views/auth/auth_pages.dart';
+import '../../views/authors/authors_pages.dart';
+import '../../views/borrowings/borrowing_pages.dart';
+import '../../views/confirm_order/confirm_order_page.dart';
+import '../../views/home/home_page.dart';
+import '../../views/search/search_page.dart';
+import 'app_routes.dart';
+
+class AppPages {
+  AppPages._();
+  static const String initial = AppRoutes.home;
+
+  static final List<GetPage> routes = [
+    GetPage(name: AppRoutes.splash, page: () => const AuthPage(signUp: false)),
+    GetPage(name: AppRoutes.signUp, page: () => const AuthPage(signUp: true)),
+    GetPage(name: AppRoutes.signIn, page: () => const AuthPage(signUp: false)),
+    GetPage(
+      name: AppRoutes.congratulation,
+      page: () => const CongratulationPage(),
+    ),
+    GetPage(name: AppRoutes.mainLayout, page: () => const HomePage()),
+    GetPage(
+      name: AppRoutes.home,
+      page: () => const HomePage(),
+      binding: HomeBinding(),
+    ),
+    GetPage(name: AppRoutes.bookDetails, page: () => const BookDetailsPage()),
+    GetPage(name: AppRoutes.authors, page: () => const AuthorsPage()),
+    GetPage(
+      name: AppRoutes.authorDetails,
+      page: () => const AuthorDetailsPage(),
+    ),
+    GetPage(
+      name: AppRoutes.categories,
+      page: () => const CategoriesPage(),
+      binding: CategoriesBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.search,
+      page: () => const SearchPage(),
+      binding: SearchBinding(),
+    ),
+    GetPage(name: AppRoutes.notifications, page: () => const AlertsPage()),
+    GetPage(name: AppRoutes.cart, page: () => const CartPage()),
+    GetPage(
+      name: AppRoutes.confirmOrder,
+      page: () => const ConfirmOrderPage(),
+      binding: CheckoutBinding(),
+    ),
+    GetPage(name: AppRoutes.myBorrowings, page: () => const MyBorrowingsPage()),
+    GetPage(name: AppRoutes.orderDetails, page: () => const OrderDetailsPage()),
+  ];
+}
+
+
+=== lib/core/routes/app_routes.dart ===
+class AppRoutes {
+  AppRoutes._();
+
+  // 1. Onboarding / Splash
+  static const String splash = '/splash';
+
+  // 2. Authentication (Sign Up & Sign In)
+  static const String signUp = '/sign-up';
+  static const String signIn = '/sign-in';
+  static const String congratulation = '/congratulation';
+  // 3. Main Navigation & Home
+  static const String mainLayout = '/main-layout'; // الشاشة الحاضنة للـ Bottom Navigation Bar
+  static const String home = '/home';
+  static const String bookDetails = '/book-details';
+  static const String authors = '/authors';
+  static const String authorDetails = '/author-details';
+
+  // 4. Categories, Search & Notifications
+  static const String categories = '/categories';
+  static const String search = '/search';
+  static const String notifications = '/notifications';
+
+  // 5. Cart & Orders
+  static const String cart = '/cart';
+  static const String confirmOrder = '/confirm-order';
+  static const String myBorrowings = '/my-borrowings';
+  static const String orderDetails = '/order-details';
+
+  // 6. Profile & Account
+  static const String profile = '/profile';
+  static const String myAccount = '/my-account';
+  static const String address = '/address';
+  static const String favorites = '/favorites';
+}
+
+
+=== lib/core/theme/app_colors.dart ===
+import 'package:flutter/material.dart';
+
+class AppColors {
+  AppColors._();
+
+  // Primary (البترولي الأساسي ودرجاته)
+  static const Color primary = Color(0xFF1F4E5B); // Primary 500
+  static const Color primaryLight = Color(0xFFE6EFF1); // Primary 100
+  static const Color primary50 = Color(0xFFF2F7F8); // Primary 50
+
+  // Greyscale
+  static const Color grey50 = Color(0xFFFAFAFA);
+  static const Color grey100 = Color(0xFFF5F5F5);
+  static const Color grey200 = Color(0xFFE8E8E8);
+  static const Color grey300 = Color(0xFFD6D6D6);
+  static const Color grey400 = Color(0xFFB8B8B8);
+  static const Color grey500 = Color(0xFFA6A6A6);
+  static const Color grey600 = Color(0xFF7A7A7A);
+  static const Color grey700 = Color(0xFF454545);
+  static const Color grey800 = Color(0xFF292929);
+  static const Color grey900 = Color(0xFF121212);
+
+  // Additional Colors
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color yellow = Color(0xFFFBAE05); // نجوم التقييم
+  static const Color orange = Color(0xFFFF8C39);
+  static const Color red = Color(0xFFEF5A56); // Logout والتنبيهات
+  static const Color danger = Color(0xFFFF0000); // زر Cancel Order
+  static const Color blue = Color(0xFF3784FB);
+}
+
+
+=== lib/core/theme/app_theme.dart ===
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
+
+class AppTheme {
+  AppTheme._();
+
+  static final ThemeData lightTheme = _buildLightTheme();
+
+  static ThemeData _buildLightTheme() {
+    return ThemeData(
+      useMaterial3: true,
+      fontFamily: GoogleFonts.inter().fontFamily,
+      scaffoldBackgroundColor: AppColors.white,
+      primaryColor: AppColors.primary,
+
+      colorScheme: const ColorScheme.light(
+        primary: AppColors.primary,
+        secondary: AppColors.primaryLight,
+        surface: AppColors.white,
+        error: AppColors.danger,
+      ),
+
+      // الشريط العلوي الافتراضي
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: AppColors.grey900, size: 24),
+        titleTextStyle: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+
+      // أحجام وأوزان خط Inter بكل التطبيق
+      textTheme: TextTheme(
+        headlineMedium: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+        ),
+        titleLarge: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+        titleSmall: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.7,
+        ),
+        bodyLarge: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 16,
+          fontWeight: FontWeight.w400,
+        ),
+        bodyMedium: GoogleFonts.inter(
+          color: AppColors.grey600,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+        ),
+        bodySmall: GoogleFonts.inter(
+          color: AppColors.grey500,
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+
+      // الخطوط الفاصلة
+      dividerTheme: const DividerThemeData(
+        color: AppColors.grey200,
+        thickness: 1,
+      ),
+
+      // حقول الإدخال الافتراضية
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.grey50,
+        hintStyle: GoogleFonts.inter(color: AppColors.grey400, fontSize: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.grey200),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.grey200),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.red),
+        ),
+      ),
+    );
+  }
+}
+
+
+=== lib/core/utils/formatters.dart ===
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+String formatPrice(double value) => '\$${value.toStringAsFixed(2)}';
+
+String formatDate(DateTime date) =>
+    '${_months[date.month - 1]} ${date.day}, ${date.year}';

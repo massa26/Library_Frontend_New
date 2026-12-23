@@ -1,0 +1,3905 @@
+=== pubspec.yaml ===
+name: frontend
+description: "A new Flutter project."
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.3
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+  get: ^4.7.3
+  google_fonts: ^9.0.0
+  dio: ^5.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # To add assets to your application, add an assets section, like this:
+  # assets:
+  #   - images/a_dot_burr.jpeg
+  #   - images/a_dot_ham.jpeg
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  # fonts:
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf
+  #       - asset: fonts/Schyler-Italic.ttf
+  #         style: italic
+  #   - family: Trajan Pro
+  #     fonts:
+  #       - asset: fonts/TrajanPro.ttf
+  #       - asset: fonts/TrajanPro_Bold.ttf
+  #         weight: 700
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/to/font-from-package
+
+
+=== lib/bindings/app_binding.dart ===
+import 'package:get/get.dart';
+
+import '../controllers/cart_controller.dart';
+import '../controllers/checkout_controller.dart';
+import '../services/library_service.dart';
+
+/// Services and state that live as long as the app.
+class AppBinding extends Bindings {
+  @override
+  void dependencies() {
+    final service = Get.put<LibraryService>(
+      MockLibraryService(),
+      permanent: true,
+    );
+    Get.put(CartController(service), permanent: true);
+    Get.put(CheckoutController(service), permanent: true);
+  }
+}
+
+
+=== lib/bindings/home_binding.dart ===
+import 'package:get/get.dart';
+
+import '../controllers/home_controller.dart';
+
+class HomeBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(() => HomeController(Get.find()));
+  }
+}
+
+
+=== lib/bindings/page_bindings.dart ===
+import 'package:get/get.dart';
+
+import '../controllers/book_search_controller.dart';
+import '../controllers/categories_controller.dart';
+import '../controllers/checkout_controller.dart';
+
+class CategoriesBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(() => CategoriesController(Get.find()));
+  }
+}
+
+class SearchBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(() => BookSearchController(Get.find()));
+  }
+}
+
+class CheckoutBinding extends Bindings {
+  @override
+  void dependencies() {
+    if (!Get.isRegistered<CheckoutController>()) {
+      Get.lazyPut(() => CheckoutController(Get.find()));
+    }
+  }
+}
+
+
+=== lib/controllers/async_controller.dart ===
+import 'package:get/get.dart';
+
+/// Loading and error state shared by every data controller.
+abstract class AsyncController extends GetxController {
+  final isLoading = true.obs;
+  final errorMessage = ''.obs;
+
+  /// Fetches the controller's data.
+  Future<void> fetch();
+
+  @override
+  void onInit() {
+    super.onInit();
+    load();
+  }
+
+  Future<void> load() async {
+    isLoading.value = true;
+    errorMessage.value = '';
+    try {
+      await fetch();
+    } catch (error, stackTrace) {
+      Get.log('$runtimeType failed: $error\n$stackTrace', isError: true);
+      errorMessage.value = 'Failed to load data. Please try again.';
+    } finally {
+      isLoading.value = false;
+    }
+  }
+}
+
+
+=== lib/controllers/book_search_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/book.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class BookSearchController extends AsyncController {
+  BookSearchController(this._service);
+
+  final LibraryService _service;
+
+  final books = <Book>[].obs;
+
+  @override
+  Future<void> fetch() async =>
+      books.assignAll(await _service.getSearchableBooks());
+}
+
+
+=== lib/controllers/cart_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/cart_item.dart';
+import '../models/book.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+/// App-wide cart, shared by the cart and checkout pages.
+class CartController extends AsyncController {
+  CartController(this._service);
+
+  final LibraryService _service;
+
+  final items = <CartItem>[].obs;
+  final borrowedItems = <CartItem>[].obs;
+
+  double get total => items.fold<double>(0, (sum, item) => sum + item.price);
+
+  @override
+  Future<void> fetch() async {
+    final loaded = await _service.getCartItems();
+    items.assignAll(loaded);
+    // Demo active loans for the populated notification and borrowing states.
+    borrowedItems.assignAll(loaded);
+  }
+
+  void remove(CartItem item) => items.removeWhere((value) => value.id == item.id);
+
+  bool containsBook(String id) => items.any((item) => item.id == id);
+
+  void addBook(Book book, {DateTime? returnDate}) {
+    if (containsBook(book.id)) return;
+    items.add(CartItem(
+      id: book.id,
+      title: book.title,
+      price: book.price ?? 0,
+      returnDate: returnDate ?? DateTime.now().add(const Duration(days: 14)),
+    ));
+  }
+
+  void completeOrder() {
+    borrowedItems.addAll(items);
+    items.clear();
+  }
+
+  void clear() => items.clear();
+}
+
+
+=== lib/controllers/categories_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/book.dart';
+import '../models/book_category.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class CategoriesController extends AsyncController {
+  CategoriesController(this._service);
+
+  final LibraryService _service;
+
+  final books = <Book>[].obs;
+  final categories = <BookCategory>[].obs;
+
+  @override
+  Future<void> fetch() async {
+    final (loadedBooks, loadedCategories) = await (
+      _service.getCatalogBooks(),
+      _service.getCatalogCategories(),
+    ).wait;
+
+    books.assignAll(loadedBooks);
+    categories.assignAll(loadedCategories);
+  }
+}
+
+
+=== lib/controllers/checkout_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/address.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class CheckoutController extends AsyncController {
+  CheckoutController(this._service);
+
+  final LibraryService _service;
+
+  final address = Rxn<Address>();
+
+  @override
+  Future<void> fetch() async => address.value = await _service.getAddress();
+}
+
+
+=== lib/controllers/home_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/book.dart';
+import '../models/book_category.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class HomeController extends AsyncController {
+  HomeController(this._service);
+
+  final LibraryService _service;
+
+  final featuredBooks = <Book>[].obs;
+  final recentlyAddedBooks = <Book>[].obs;
+  final popularBooks = <Book>[].obs;
+  final categories = <BookCategory>[].obs;
+
+  @override
+  Future<void> fetch() async {
+    final (featured, recent, popular, loadedCategories) = await (
+      _service.getFeaturedBooks(),
+      _service.getRecentlyAddedBooks(),
+      _service.getPopularBooks(),
+      _service.getHomeCategories(),
+    ).wait;
+
+    featuredBooks.assignAll(featured);
+    recentlyAddedBooks.assignAll(recent);
+    popularBooks.assignAll(popular);
+    categories.assignAll(loadedCategories);
+  }
+}
+
+
+=== lib/core/routes/app_navigation.dart ===
+import 'package:get/get.dart';
+
+import 'app_routes.dart';
+
+/// Bottom-bar navigation. Keeps the stack at most [home, current tab].
+abstract final class AppNavigation {
+  static const _tabs = [
+    AppRoutes.home,
+    AppRoutes.categories,
+    AppRoutes.favorites,
+    AppRoutes.cart,
+    AppRoutes.profile,
+  ];
+
+  static void switchTab({required int from, required int to}) {
+    if (from == to) return;
+
+    // Profile and Favorites are temporarily disabled.
+    if (to == 2 || to == 4) return;
+
+    if (to == 0) {
+      Get.until((route) => route.isFirst);
+    } else if (from == 0) {
+      Get.toNamed(_tabs[to]);
+    } else {
+      Get.offNamed(_tabs[to]);
+    }
+  }
+}
+
+
+=== lib/core/routes/app_pages.dart ===
+import 'package:get/get.dart';
+
+import '../../bindings/home_binding.dart';
+import '../../bindings/page_bindings.dart';
+import '../../views/alerts/alerts_page.dart';
+import '../../views/book_details/book_details_page.dart';
+import '../../views/cart/cart_page.dart';
+import '../../views/categories/categories_page.dart';
+import '../../views/auth/auth_pages.dart';
+import '../../views/authors/authors_pages.dart';
+import '../../views/borrowings/borrowing_pages.dart';
+import '../../views/confirm_order/confirm_order_page.dart';
+import '../../views/home/home_page.dart';
+import '../../views/search/search_page.dart';
+import 'app_routes.dart';
+
+class AppPages {
+  AppPages._();
+  static const String initial = AppRoutes.home;
+
+  static final List<GetPage> routes = [
+    GetPage(name: AppRoutes.splash, page: () => const AuthPage(signUp: false)),
+    GetPage(name: AppRoutes.signUp, page: () => const AuthPage(signUp: true)),
+    GetPage(name: AppRoutes.signIn, page: () => const AuthPage(signUp: false)),
+    GetPage(
+      name: AppRoutes.congratulation,
+      page: () => const CongratulationPage(),
+    ),
+    GetPage(name: AppRoutes.mainLayout, page: () => const HomePage()),
+    GetPage(
+      name: AppRoutes.home,
+      page: () => const HomePage(),
+      binding: HomeBinding(),
+    ),
+    GetPage(name: AppRoutes.bookDetails, page: () => const BookDetailsPage()),
+    GetPage(name: AppRoutes.authors, page: () => const AuthorsPage()),
+    GetPage(
+      name: AppRoutes.authorDetails,
+      page: () => const AuthorDetailsPage(),
+    ),
+    GetPage(
+      name: AppRoutes.categories,
+      page: () => const CategoriesPage(),
+      binding: CategoriesBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.search,
+      page: () => const SearchPage(),
+      binding: SearchBinding(),
+    ),
+    GetPage(name: AppRoutes.notifications, page: () => const AlertsPage()),
+    GetPage(name: AppRoutes.cart, page: () => const CartPage()),
+    GetPage(
+      name: AppRoutes.confirmOrder,
+      page: () => const ConfirmOrderPage(),
+      binding: CheckoutBinding(),
+    ),
+    GetPage(name: AppRoutes.myBorrowings, page: () => const MyBorrowingsPage()),
+    GetPage(name: AppRoutes.orderDetails, page: () => const OrderDetailsPage()),
+  ];
+}
+
+
+=== lib/core/routes/app_routes.dart ===
+class AppRoutes {
+  AppRoutes._();
+
+  // 1. Onboarding / Splash
+  static const String splash = '/splash';
+
+  // 2. Authentication (Sign Up & Sign In)
+  static const String signUp = '/sign-up';
+  static const String signIn = '/sign-in';
+  static const String congratulation = '/congratulation';
+  // 3. Main Navigation & Home
+  static const String mainLayout = '/main-layout'; // الشاشة الحاضنة للـ Bottom Navigation Bar
+  static const String home = '/home';
+  static const String bookDetails = '/book-details';
+  static const String authors = '/authors';
+  static const String authorDetails = '/author-details';
+
+  // 4. Categories, Search & Notifications
+  static const String categories = '/categories';
+  static const String search = '/search';
+  static const String notifications = '/notifications';
+
+  // 5. Cart & Orders
+  static const String cart = '/cart';
+  static const String confirmOrder = '/confirm-order';
+  static const String myBorrowings = '/my-borrowings';
+  static const String orderDetails = '/order-details';
+
+  // 6. Profile & Account
+  static const String profile = '/profile';
+  static const String myAccount = '/my-account';
+  static const String address = '/address';
+  static const String favorites = '/favorites';
+}
+
+
+=== lib/core/theme/app_colors.dart ===
+import 'package:flutter/material.dart';
+
+class AppColors {
+  AppColors._();
+
+  // Primary (البترولي الأساسي ودرجاته)
+  static const Color primary = Color(0xFF1F4E5B); // Primary 500
+  static const Color primaryLight = Color(0xFFE6EFF1); // Primary 100
+  static const Color primary50 = Color(0xFFF2F7F8); // Primary 50
+
+  // Greyscale
+  static const Color grey50 = Color(0xFFFAFAFA);
+  static const Color grey100 = Color(0xFFF5F5F5);
+  static const Color grey200 = Color(0xFFE8E8E8);
+  static const Color grey300 = Color(0xFFD6D6D6);
+  static const Color grey400 = Color(0xFFB8B8B8);
+  static const Color grey500 = Color(0xFFA6A6A6);
+  static const Color grey600 = Color(0xFF7A7A7A);
+  static const Color grey700 = Color(0xFF454545);
+  static const Color grey800 = Color(0xFF292929);
+  static const Color grey900 = Color(0xFF121212);
+
+  // Additional Colors
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color yellow = Color(0xFFFBAE05); // نجوم التقييم
+  static const Color orange = Color(0xFFFF8C39);
+  static const Color red = Color(0xFFEF5A56); // Logout والتنبيهات
+  static const Color danger = Color(0xFFFF0000); // زر Cancel Order
+  static const Color blue = Color(0xFF3784FB);
+}
+
+
+=== lib/core/theme/app_theme.dart ===
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
+
+class AppTheme {
+  AppTheme._();
+
+  static final ThemeData lightTheme = _buildLightTheme();
+
+  static ThemeData _buildLightTheme() {
+    return ThemeData(
+      useMaterial3: true,
+      fontFamily: GoogleFonts.inter().fontFamily,
+      scaffoldBackgroundColor: AppColors.white,
+      primaryColor: AppColors.primary,
+
+      colorScheme: const ColorScheme.light(
+        primary: AppColors.primary,
+        secondary: AppColors.primaryLight,
+        surface: AppColors.white,
+        error: AppColors.danger,
+      ),
+
+      // الشريط العلوي الافتراضي
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: AppColors.grey900, size: 24),
+        titleTextStyle: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+
+      // أحجام وأوزان خط Inter بكل التطبيق
+      textTheme: TextTheme(
+        headlineMedium: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+        ),
+        titleLarge: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+        titleSmall: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.7,
+        ),
+        bodyLarge: GoogleFonts.inter(
+          color: AppColors.grey900,
+          fontSize: 16,
+          fontWeight: FontWeight.w400,
+        ),
+        bodyMedium: GoogleFonts.inter(
+          color: AppColors.grey600,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+        ),
+        bodySmall: GoogleFonts.inter(
+          color: AppColors.grey500,
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+
+      // الخطوط الفاصلة
+      dividerTheme: const DividerThemeData(
+        color: AppColors.grey200,
+        thickness: 1,
+      ),
+
+      // حقول الإدخال الافتراضية
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.grey50,
+        hintStyle: GoogleFonts.inter(color: AppColors.grey400, fontSize: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.grey200),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.grey200),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.red),
+        ),
+      ),
+    );
+  }
+}
+
+
+=== lib/core/utils/formatters.dart ===
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+String formatPrice(double value) => '\$${value.toStringAsFixed(2)}';
+
+String formatDate(DateTime date) =>
+    '${_months[date.month - 1]} ${date.day}, ${date.year}';
+
+
+=== lib/main.dart ===
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+
+import 'bindings/app_binding.dart';
+import 'core/routes/app_pages.dart';
+import 'core/theme/app_theme.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+    ),
+  );
+  runApp(const KitabiApp());
+}
+
+class KitabiApp extends StatelessWidget {
+  const KitabiApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GetMaterialApp(
+      title: 'KITABI',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      initialBinding: AppBinding(),
+      initialRoute: AppPages.initial,
+      getPages: AppPages.routes,
+    );
+  }
+}
+
+
+=== lib/mock_data/home_mock_data.dart ===
+// lib/mock_data/home_mock_data.dart
+
+import '../models/home_book_model.dart';
+
+class HomeMockData {
+  // Featured Books
+  static const List<HomeBookModel> featuredBooks = [
+    HomeBookModel(
+      id: 1,
+      title: 'Featured Book',
+      author: 'Featured Author',
+      imageUrl: '',
+      category: 'Fiction',
+      rating: 4.8,
+      isAvailable: true,
+    ),
+  ];
+
+  // Recently Added
+  static const List<HomeBookModel> recentlyAdded = [
+    HomeBookModel(
+      id: 2,
+      title: 'Book One',
+      author: 'Author One',
+      imageUrl: '',
+      category: 'Fiction',
+      rating: 4.5,
+      isAvailable: true,
+    ),
+    HomeBookModel(
+      id: 3,
+      title: 'Book Two',
+      author: 'Author Two',
+      imageUrl: '',
+      category: 'Science',
+      rating: 4.0,
+      isAvailable: true,
+    ),
+    HomeBookModel(
+      id: 4,
+      title: 'Book Three',
+      author: 'Author Three',
+      imageUrl: '',
+      category: 'History',
+      rating: 4.2,
+      isAvailable: false,
+    ),
+  ];
+
+  // Book Categories
+  static const List<String> categories = [
+    'Fiction',
+    'Science',
+    'History',
+    'Romance',
+    'Technology',
+  ];
+
+  // Popular Books
+  static const List<HomeBookModel> popularBooks = [
+    HomeBookModel(
+      id: 5,
+      title: 'Popular Book One',
+      author: 'Author One',
+      imageUrl: '',
+      category: 'Fiction',
+      rating: 4.9,
+      isAvailable: true,
+    ),
+    HomeBookModel(
+      id: 6,
+      title: 'Popular Book Two',
+      author: 'Author Two',
+      imageUrl: '',
+      category: 'Science',
+      rating: 4.7,
+      isAvailable: true,
+    ),
+  ];
+}
+
+
+=== lib/mock_data/library_mock_data.dart ===
+import '../models/address.dart';
+import '../models/book.dart';
+import '../models/book_category.dart';
+import '../models/cart_item.dart';
+
+/// Temporary data. Replaced by the API once a real service is implemented.
+abstract final class LibraryMockData {
+  static const List<Book> featured = [
+    Book(
+      id: 'great-adventure',
+      title: 'The Great Adventure',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600',
+      author: 'John Smith',
+      description: 'Discover amazing stories and new adventures.',
+    ),
+    Book(
+      id: 'art-of-reading',
+      title: 'The Art of Reading',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600',
+      author: 'Emily Rose',
+      description: 'Explore a world of knowledge and imagination.',
+    ),
+    Book(
+      id: 'beyond-the-pages',
+      title: 'Beyond the Pages',
+      imageUrl:
+          'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=600',
+      author: 'David Miller',
+      description: 'Find your next favorite book today.',
+    ),
+  ];
+
+  static const List<Book> recentlyAdded = [
+    Book(
+      id: 'atomic-habits',
+      title: 'Atomic Habits',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      author: 'James Clear',
+    ),
+    Book(
+      id: 'psychology-of-money',
+      title: 'The Psychology',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      author: 'Morgan Housel',
+    ),
+    Book(
+      id: 'deep-work',
+      title: 'Deep Work',
+      imageUrl:
+          'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500',
+      author: 'Cal Newport',
+    ),
+    Book(
+      id: 'alchemist',
+      title: 'The Alchemist',
+      imageUrl:
+          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
+      author: 'Paulo Coelho',
+    ),
+  ];
+
+  static const List<Book> popular = [
+    Book(
+      id: 'silent-patient',
+      title: 'The Silent Patient',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      author: 'Alex Michaelides',
+    ),
+    Book(
+      id: 'rich-dad',
+      title: 'Rich Dad Poor Dad',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      author: 'Robert Kiyosaki',
+    ),
+    Book(
+      id: 'think-again',
+      title: 'Think Again',
+      imageUrl:
+          'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500',
+      author: 'Adam Grant',
+    ),
+    Book(
+      id: 'power-of-now',
+      title: 'The Power of Now',
+      imageUrl:
+          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
+      author: 'Eckhart Tolle',
+    ),
+  ];
+
+  static const List<Book> catalog = [
+    Book(
+      id: 'da-vinci-code',
+      title: 'The Da Vinci Code',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      price: 19.99,
+      category: 'Novels',
+    ),
+    Book(
+      id: 'carrie-fisher',
+      title: 'Carrie Fisher',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      price: 27.12,
+      category: 'Novels',
+    ),
+    Book(
+      id: 'good-sister',
+      title: 'The Good Sister',
+      imageUrl:
+          'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500',
+      price: 22.50,
+      category: 'Romance',
+    ),
+    Book(
+      id: 'waiting',
+      title: 'The Waiting',
+      imageUrl:
+          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
+      price: 27.12,
+      category: 'Novels',
+    ),
+    Book(
+      id: 'where-are-you',
+      title: 'Where Are You',
+      imageUrl:
+          'https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=500',
+      price: 18.99,
+      category: 'Self Love',
+    ),
+    Book(
+      id: 'power-of-now',
+      title: 'The Power of Now',
+      imageUrl:
+          'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=500',
+      price: 21.50,
+      category: 'Self Love',
+    ),
+    Book(
+      id: 'brief-history',
+      title: 'A Brief History',
+      imageUrl:
+          'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=500',
+      price: 25.00,
+      category: 'Science',
+    ),
+    Book(
+      id: 'art-of-reading',
+      title: 'The Art of Reading',
+      imageUrl:
+          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
+      price: 16.99,
+      category: 'History',
+    ),
+    Book(
+      id: 'think-again',
+      title: 'Think Again',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      price: 20.00,
+      category: 'Business',
+    ),
+    Book(
+      id: 'new-technology',
+      title: 'New Technology',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      price: 29.99,
+      category: 'Technology',
+    ),
+  ];
+
+  static const List<Book> searchable = [
+    Book(
+      id: 'da-vinci-code',
+      title: 'The Da Vinci Code',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      author: 'Dan Brown',
+    ),
+    Book(
+      id: 'carrie-fisher',
+      title: 'Carrie Fisher',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      author: 'Carrie Fisher',
+    ),
+    Book(
+      id: 'good-sister',
+      title: 'The Good Sister',
+      imageUrl:
+          'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500',
+      author: 'Drusilla Campbell',
+    ),
+    Book(
+      id: 'waiting',
+      title: 'The Waiting',
+      imageUrl:
+          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
+      author: 'Michael Connelly',
+    ),
+    Book(
+      id: 'atomic-habits',
+      title: 'Atomic Habits',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      author: 'James Clear',
+    ),
+    Book(
+      id: 'power-of-now',
+      title: 'The Power of Now',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      author: 'Eckhart Tolle',
+    ),
+  ];
+
+  static const List<BookCategory> homeCategories = [
+    BookCategory(id: 'all', name: 'All'),
+    BookCategory(id: 'fiction', name: 'Fiction'),
+    BookCategory(id: 'science', name: 'Science'),
+    BookCategory(id: 'history', name: 'History'),
+    BookCategory(id: 'technology', name: 'Technology'),
+    BookCategory(id: 'romance', name: 'Romance'),
+  ];
+
+  static const List<BookCategory> catalogCategories = [
+    BookCategory(id: 'all', name: 'All'),
+    BookCategory(id: 'novels', name: 'Novels'),
+    BookCategory(id: 'self-love', name: 'Self Love'),
+    BookCategory(id: 'science', name: 'Science'),
+    BookCategory(id: 'romance', name: 'Romance'),
+    BookCategory(id: 'history', name: 'History'),
+    BookCategory(id: 'technology', name: 'Technology'),
+    BookCategory(id: 'business', name: 'Business'),
+  ];
+
+  /// Shown when the details page is opened without a book.
+  static const Book defaultBook = Book(
+    id: 'atomic-habits',
+    title: 'Atomic Habits',
+    author: 'James Clear',
+    imageUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600',
+    description:
+        'An easy and proven way to build good habits and break bad ones.',
+    rating: 4.8,
+    price: 19.99,
+    category: 'Self Development',
+    pages: 320,
+    language: 'English',
+    status: 'Available',
+  );
+
+  // DateTime has no const constructor, hence a getter.
+  static List<CartItem> get cartItems => [
+    CartItem(
+      id: 'carrie-fisher',
+      title: 'Carrie Fisher',
+      price: 19.99,
+      returnDate: DateTime(2026, 12, 23),
+    ),
+    CartItem(
+      id: 'da-vinci-code',
+      title: 'The Da Vinci Code',
+      price: 39.99,
+      returnDate: DateTime(2026, 12, 28),
+    ),
+  ];
+
+  static const Address address = Address(
+    title: 'Utama Street No.20',
+    details: 'Dumbo Street No.20, Dumbo, New York 10001, United States',
+  );
+}
+
+
+=== lib/models/address.dart ===
+class Address {
+  const Address({required this.title, required this.details});
+
+  factory Address.fromJson(Map<String, dynamic> json) => Address(
+    title: json['title'] as String? ?? '',
+    details: json['details'] as String? ?? '',
+  );
+
+  final String title;
+  final String details;
+}
+
+
+=== lib/models/book.dart ===
+class Book {
+  const Book({
+    required this.id,
+    required this.title,
+    required this.imageUrl,
+    this.author,
+    this.description,
+    this.category,
+    this.price,
+    this.rating,
+    this.pages,
+    this.language,
+    this.status,
+  });
+
+  factory Book.fromJson(Map<String, dynamic> json) => Book(
+    id: json['id'].toString(),
+    title: json['title'] as String? ?? '',
+    imageUrl: json['image_url'] as String? ?? '',
+    author: json['author'] as String?,
+    description: json['description'] as String?,
+    category: json['category'] as String?,
+    price: (json['price'] as num?)?.toDouble(),
+    rating: (json['rating'] as num?)?.toDouble(),
+    pages: (json['pages'] as num?)?.toInt(),
+    language: json['language'] as String?,
+    status: json['status'] as String?,
+  );
+
+  final String id;
+  final String title;
+  final String imageUrl;
+  final String? author;
+  final String? description;
+  final String? category;
+  final double? price;
+  final double? rating;
+  final int? pages;
+  final String? language;
+  final String? status;
+
+  /// Case-insensitive match on title or author. [query] must be lower-case.
+  bool matches(String query) =>
+      title.toLowerCase().contains(query) ||
+      (author?.toLowerCase().contains(query) ?? false);
+}
+
+
+=== lib/models/book_category.dart ===
+class BookCategory {
+  const BookCategory({required this.id, required this.name});
+
+  factory BookCategory.fromJson(Map<String, dynamic> json) => BookCategory(
+    id: json['id'].toString(),
+    name: json['name'] as String? ?? '',
+  );
+
+  final String id;
+  final String name;
+}
+
+
+=== lib/models/cart_item.dart ===
+class CartItem {
+  const CartItem({
+    required this.id,
+    required this.title,
+    required this.price,
+    required this.returnDate,
+  });
+
+  factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
+    id: json['id'].toString(),
+    title: json['title'] as String? ?? '',
+    price: (json['price'] as num?)?.toDouble() ?? 0,
+    returnDate: DateTime.parse(json['return_date'] as String),
+  );
+
+  final String id;
+  final String title;
+  final double price;
+  final DateTime returnDate;
+}
+
+
+=== lib/models/home_book_model.dart ===
+// lib/models/home_book_model.dart
+
+class HomeBookModel {
+  final int? id;
+  final String title;
+  final String author;
+  final String imageUrl;
+  final String? category;
+  final double? rating;
+  final double? price;
+  final bool? isAvailable;
+
+  const HomeBookModel({
+    this.id,
+    required this.title,
+    required this.author,
+    required this.imageUrl,
+    this.category,
+    this.rating,
+    this.price,
+    this.isAvailable,
+  });
+
+  factory HomeBookModel.fromJson(Map<String, dynamic> json) {
+    return HomeBookModel(
+      id: json['id'] as int?,
+      title: json['title'] as String? ?? '',
+      author: json['author'] as String? ?? '',
+      imageUrl: json['image_url'] as String? ?? '',
+      category: json['category'] as String?,
+      rating: (json['rating'] as num?)?.toDouble(),
+      price: (json['price'] as num?)?.toDouble(),
+      isAvailable: json['is_available'] as bool?,
+    );
+  }
+}
+
+
+=== lib/services/home_service.dart ===
+import '../mock_data/home_mock_data.dart';
+import '../models/home_book_model.dart';
+
+class HomeService {
+  Future<List<HomeBookModel>> getFeaturedBooks() async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    return HomeMockData.featuredBooks;
+  }
+
+  Future<List<HomeBookModel>> getRecentlyAddedBooks() async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    return HomeMockData.recentlyAdded;
+  }
+
+  Future<List<String>> getCategories() async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    return HomeMockData.categories;
+  }
+
+  Future<List<HomeBookModel>> getPopularBooks() async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    return HomeMockData.popularBooks;
+  }
+}
+
+
+=== lib/services/library_service.dart ===
+import '../mock_data/library_mock_data.dart';
+import '../models/address.dart';
+import '../models/book.dart';
+import '../models/book_category.dart';
+import '../models/cart_item.dart';
+
+/// The single data contract of the app. To go online, implement it with Dio
+/// (using the models' `fromJson`) and swap the registration in `AppBinding`.
+abstract interface class LibraryService {
+  Future<List<Book>> getFeaturedBooks();
+  Future<List<Book>> getRecentlyAddedBooks();
+  Future<List<Book>> getPopularBooks();
+  Future<List<Book>> getCatalogBooks();
+  Future<List<Book>> getSearchableBooks();
+  Future<List<BookCategory>> getHomeCategories();
+  Future<List<BookCategory>> getCatalogCategories();
+  Future<List<CartItem>> getCartItems();
+  Future<Address> getAddress();
+}
+
+class MockLibraryService implements LibraryService {
+  @override
+  Future<List<Book>> getFeaturedBooks() async => LibraryMockData.featured;
+
+  @override
+  Future<List<Book>> getRecentlyAddedBooks() async =>
+      LibraryMockData.recentlyAdded;
+
+  @override
+  Future<List<Book>> getPopularBooks() async => LibraryMockData.popular;
+
+  @override
+  Future<List<Book>> getCatalogBooks() async => LibraryMockData.catalog;
+
+  @override
+  Future<List<Book>> getSearchableBooks() async => LibraryMockData.searchable;
+
+  @override
+  Future<List<BookCategory>> getHomeCategories() async =>
+      LibraryMockData.homeCategories;
+
+  @override
+  Future<List<BookCategory>> getCatalogCategories() async =>
+      LibraryMockData.catalogCategories;
+
+  @override
+  Future<List<CartItem>> getCartItems() async => LibraryMockData.cartItems;
+
+  @override
+  Future<Address> getAddress() async => LibraryMockData.address;
+}
+
+
+=== lib/views/alerts/alerts_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../controllers/cart_controller.dart';
+import '../../mock_data/library_mock_data.dart';
+import '../../widgets/book_image.dart';
+import '../../widgets/empty_state_widget.dart';
+
+class AlertsPage extends StatelessWidget {
+  const AlertsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = Get.find<CartController>().borrowedItems;
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      body: SafeArea(
+        child: Column(children: [
+          SizedBox(height: 58, child: Row(children: [
+            const SizedBox(width: 18),
+            GestureDetector(onTap: Get.back, child: const Icon(Icons.arrow_back, size: 22)),
+            const Expanded(child: Center(child: Text('Notification', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)))),
+            const SizedBox(width: 40),
+          ])),
+          Expanded(child: items.isEmpty
+            ? const Center(child: EmptyStateWidget(
+                icon: Icons.notifications_none_rounded, title: 'There is no notifications',
+                subtitle: '', iconColor: AppColors.grey200, showCircleBackground: false))
+            : ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
+                const Text('Due Soon', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.grey900)),
+                const SizedBox(height: 12),
+                ...items.map((item) {
+                  final days = item.returnDate.difference(DateTime.now()).inDays;
+                  final books = LibraryMockData.searchable.where((b) => b.id == item.id).toList();
+                  final image = books.isNotEmpty ? books.first.imageUrl : '';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(border: Border.all(color: AppColors.grey200), borderRadius: BorderRadius.circular(12)),
+                    child: Row(children: [
+                      SizedBox(width: 54, height: 72, child: ClipRRect(borderRadius: BorderRadius.circular(6),
+                        child: BookImage(url: image, fallback: const ColoredBox(color: AppColors.grey100,
+                          child: Icon(Icons.menu_book, color: AppColors.primary))))),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.grey900)),
+                        const SizedBox(height: 5),
+                        Text(days < 0 ? 'Return date has passed' : 'Return in $days days',
+                          style: const TextStyle(fontSize: 12, color: AppColors.orange)),
+                        const SizedBox(height: 4),
+                        Text('Return date: ${item.returnDate.day}/${item.returnDate.month}/${item.returnDate.year}',
+                          style: const TextStyle(fontSize: 11, color: AppColors.grey500)),
+                      ])),
+                    ]),
+                  );
+                }),
+                const SizedBox(height: 10),
+                const Text('This Month', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.grey900)),
+                const SizedBox(height: 8),
+                const Text('Keep track of your return dates to avoid late fees.',
+                  style: TextStyle(color: AppColors.grey500, height: 1.5)),
+              ])),
+        ]),
+      ),
+    );
+  }
+}
+
+
+=== lib/views/auth/auth_pages.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../widgets/custom_button.dart';
+
+class AuthPage extends StatefulWidget {
+  const AuthPage({super.key, required this.signUp});
+  final bool signUp;
+  @override State<AuthPage> createState() => _AuthPageState();
+}
+class _AuthPageState extends State<AuthPage> {
+  final formKey = GlobalKey<FormState>();
+  final name = TextEditingController(); final email = TextEditingController(); final password = TextEditingController();
+  @override void dispose() { name.dispose(); email.dispose(); password.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: AppColors.white,
+    body: SafeArea(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Form(key: formKey,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Icon(Icons.menu_book_rounded, color: AppColors.primary, size: 58),
+        const SizedBox(height: 14), Text(widget.signUp ? 'Create Account' : 'Welcome Back',
+          textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 8), const Text('Discover your next favorite book', textAlign: TextAlign.center, style: TextStyle(color: AppColors.grey500)),
+        const SizedBox(height: 28),
+        if (widget.signUp) TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Full name'),
+          validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your name' : null),
+        if (widget.signUp) const SizedBox(height: 12),
+        TextFormField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email'),
+          validator: (v) => (v == null || !GetUtils.isEmail(v.trim())) ? 'Enter a valid email' : null),
+        const SizedBox(height: 12),
+        TextFormField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Password'),
+          validator: (v) => (v == null || v.length < 6) ? 'Password must be at least 6 characters' : null),
+        const SizedBox(height: 22),
+        CustomButton(text: widget.signUp ? 'Sign Up' : 'Sign In', onPressed: () {
+          if (formKey.currentState?.validate() ?? false) Get.offAllNamed(AppRoutes.home);
+        }),
+        TextButton(onPressed: () => Get.offNamed(widget.signUp ? AppRoutes.signIn : AppRoutes.signUp),
+          child: Text(widget.signUp ? 'Already have an account? Sign In' : 'Create an account')),
+      ]),
+    )))));
+  }
+
+class CongratulationPage extends StatelessWidget {
+  const CongratulationPage({super.key});
+  @override Widget build(BuildContext context) => Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.check_circle, size: 76, color: AppColors.primary),
+      const SizedBox(height: 16), const Text('Congratulations!', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8), const Text('Your account is ready.', style: TextStyle(color: AppColors.grey500)),
+      const SizedBox(height: 24), CustomButton(text: 'Explore Books', onPressed: () => Get.offAllNamed(AppRoutes.home)),
+    ]))));
+}
+
+
+=== lib/views/authors/authors_pages.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../mock_data/library_mock_data.dart';
+import '../../models/book.dart';
+import '../../widgets/book_image.dart';
+import '../../widgets/custom_app_bar.dart';
+
+class AuthorsPage extends StatefulWidget {
+  const AuthorsPage({super.key});
+  @override State<AuthorsPage> createState() => _AuthorsPageState();
+}
+
+class _AuthorsPageState extends State<AuthorsPage> {
+  static const _authors = [
+    ('James Clear', 'Self-development', 'A writer focused on habits and personal growth.'),
+    ('Morgan Housel', 'Journalist', 'Explores the psychology of money and decisions.'),
+    ('Paulo Coelho', 'Novelist', 'Brazilian lyricist and novelist.'),
+    ('Dan Brown', 'Novelist', 'Known for mystery and thriller novels.'),
+    ('Emily Rose', 'Poet', 'Contemporary writer and poet.'),
+    ('David Miller', 'Playwright', 'Writer of contemporary stories.'),
+  ];
+  static const _tabs = ['All', 'Poets', 'Playwrights', 'Novelists', 'Journalists'];
+  final _search = TextEditingController();
+  int _selected = 0;
+  @override void dispose() { _search.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final category = _selected == 0 ? '' : _tabs[_selected].substring(0, _tabs[_selected].length - 1).toLowerCase();
+    final query = _search.text.trim().toLowerCase();
+    final filtered = _authors.where((author) =>
+      (category.isEmpty || author.$2.toLowerCase().contains(category)) &&
+      (query.isEmpty || author.$1.toLowerCase().contains(query) || author.$3.toLowerCase().contains(query))).toList();
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      appBar: const CustomAppBar(title: 'Authors'),
+      body: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
+        TextField(controller: _search, onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(hintText: 'Search authors', prefixIcon: Icon(Icons.search))),
+        const SizedBox(height: 14),
+        SizedBox(height: 38, child: ListView.separated(
+          scrollDirection: Axis.horizontal, itemCount: _tabs.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => ChoiceChip(label: Text(_tabs[i]), selected: _selected == i,
+            onSelected: (_) => setState(() => _selected = i),
+            selectedColor: AppColors.primary, backgroundColor: AppColors.grey50,
+            labelStyle: TextStyle(color: _selected == i ? Colors.white : AppColors.grey700, fontSize: 12)),
+        )),
+        const SizedBox(height: 16),
+        if (filtered.isEmpty)
+          const Padding(padding: EdgeInsets.only(top: 50), child: Center(child: Text('No authors found.')))
+        else ...filtered.map((author) => ListTile(
+          contentPadding: const EdgeInsets.symmetric(vertical: 5),
+          leading: const CircleAvatar(radius: 28, backgroundColor: AppColors.primaryLight,
+            child: Icon(Icons.person_outline, color: AppColors.primary, size: 28)),
+          title: Text(author.$1, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.grey900)),
+          subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Text(author.$3, maxLines: 2, overflow: TextOverflow.ellipsis)),
+          trailing: const Icon(Icons.chevron_right, color: AppColors.grey500),
+          onTap: () => Get.toNamed(AppRoutes.authorDetails, arguments: author.$1),
+        )),
+      ]),
+    );
+  }
+}
+
+class AuthorDetailsPage extends StatelessWidget {
+  const AuthorDetailsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final name = Get.arguments is String ? Get.arguments as String : 'James Clear';
+    final books = LibraryMockData.searchable.where((b) => b.author == name).toList();
+    final displayBooks = books.isEmpty ? LibraryMockData.searchable.take(4).toList() : books;
+    return Scaffold(backgroundColor: AppColors.white, appBar: const CustomAppBar(title: 'Author Details'),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        Center(child: Column(children: [
+          const CircleAvatar(radius: 52, backgroundColor: AppColors.primaryLight,
+            child: Icon(Icons.person_outline, size: 56, color: AppColors.primary)),
+          const SizedBox(height: 12),
+          Text(name, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 5),
+          const Text('Writer & Author', style: TextStyle(color: AppColors.grey500)),
+          const SizedBox(height: 10),
+          const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.star, color: AppColors.yellow, size: 18), SizedBox(width: 4),
+            Text('4.8', style: TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+        ])),
+        const SizedBox(height: 24),
+        Text('About', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Text('$name is an author whose work inspires readers and encourages them to explore new ideas. Discover a selection of books below.',
+          style: const TextStyle(color: AppColors.grey600, height: 1.6)),
+        const SizedBox(height: 22),
+        Text('Products', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 12),
+        GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          itemCount: displayBooks.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 12, childAspectRatio: .62),
+          itemBuilder: (_, i) => _BookTile(book: displayBooks[i])),
+      ]),
+    );
+  }
+}
+
+class _BookTile extends StatelessWidget {
+  const _BookTile({required this.book});
+  final Book book;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(12),
+    onTap: () => Get.toNamed(AppRoutes.bookDetails, arguments: book),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10),
+        child: SizedBox(width: double.infinity, child: BookImage(url: book.imageUrl, fallback: const Icon(Icons.menu_book, color: AppColors.grey400))))),
+      const SizedBox(height: 7),
+      Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.grey900)),
+      Text(book.author ?? 'Unknown author', maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 11, color: AppColors.grey500)),
+    ]),
+  );
+}
+
+
+
+=== lib/views/book_details/book_details_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../controllers/cart_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../mock_data/library_mock_data.dart';
+import '../../models/book.dart';
+import '../../widgets/book_image.dart';
+import '../../widgets/custom_button.dart';
+import '../../widgets/custom_app_bar.dart';
+
+class BookDetailsPage extends StatefulWidget {
+  const BookDetailsPage({super.key});
+
+  @override
+  State<BookDetailsPage> createState() => _BookDetailsPageState();
+}
+
+class _BookDetailsPageState extends State<BookDetailsPage> {
+  final CartController _cart = Get.find();
+  late final Book _book;
+
+  @override
+  void initState() {
+    super.initState();
+    final arguments = Get.arguments;
+    _book = arguments is Book ? arguments : LibraryMockData.defaultBook;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final author = _book.author ?? 'Unknown Author';
+    final description =
+        _book.description ?? 'No description available for this book.';
+    final rating = _book.rating ?? 4.8;
+
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      appBar: const CustomAppBar(title: 'Book Details'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 190,
+                height: 260,
+                decoration: BoxDecoration(
+                  color: AppColors.grey100,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 15,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: BookImage(
+                  url: _book.imageUrl,
+                  fallback: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 70,
+                    color: AppColors.grey500,
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _book.title,
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.grey900,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'By $author',
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: AppColors.grey600),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            Row(
+              children: [
+                const Icon(
+                  Icons.star_rounded,
+                  color: AppColors.yellow,
+                  size: 22,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  rating.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '(Book Rating)',
+                  style: TextStyle(color: AppColors.grey600, fontSize: 13),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 24),
+
+            Text(
+              'About this book',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.grey900,
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            Text(
+              description,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(height: 1.7, color: AppColors.grey600),
+            ),
+
+            const SizedBox(height: 24),
+
+            _infoRow(
+              'Rental Fee',
+              '\$${(_book.price ?? 0).toStringAsFixed(2)}',
+            ),
+            const SizedBox(height: 18),
+            CustomButton(
+              text: _cart.containsBook(_book.id)
+                  ? 'Added to Cart'
+                  : 'Borrow Book',
+              onPressed: () {
+                _cart.addBook(_book);
+                Get.snackbar(
+                  'Added',
+                  '${_book.title} added to your borrowing cart',
+                  snackPosition: SnackPosition.BOTTOM,
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => Get.toNamed(AppRoutes.myBorrowings),
+                child: const Text('Borrowing List'),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: AppColors.grey600, fontSize: 14)),
+          Text(
+            value,
+            style: TextStyle(
+              color: AppColors.grey900,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+=== lib/views/borrowings/borrowing_pages.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../controllers/cart_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../widgets/custom_app_bar.dart';
+import '../../widgets/custom_button.dart';
+
+class MyBorrowingsPage extends StatelessWidget {
+  const MyBorrowingsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final borrowed = Get.find<CartController>().borrowedItems;
+    return Scaffold(
+    backgroundColor: AppColors.white, appBar: const CustomAppBar(title: 'My Borrowings'),
+    body: borrowed.isEmpty
+      ? const Center(child: Text('You have no active borrowings.', style: TextStyle(color: AppColors.grey500)))
+      : ListView(padding: const EdgeInsets.all(16), children: [
+      const _StatusHeader(),
+      const SizedBox(height: 12),
+      ...borrowed.map((item) => Card(
+        elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.grey200)),
+        child: ListTile(
+          leading: const SizedBox(width: 48, height: 58, child: Icon(Icons.menu_book, color: AppColors.primary, size: 32)),
+          title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('Return date: ${item.returnDate.day}/${item.returnDate.month}/${item.returnDate.year}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Get.toNamed(AppRoutes.orderDetails, arguments: item.title),
+        ),
+      )),
+    ]),
+  );
+  }
+}
+class _StatusHeader extends StatelessWidget {
+  const _StatusHeader();
+  @override Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: AppColors.primary50, borderRadius: BorderRadius.circular(12)),
+    child: const Row(children: [Icon(Icons.library_books_outlined, color: AppColors.primary), SizedBox(width: 10),
+      Expanded(child: Text('Your active borrowing list', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)))]));
+}
+
+class OrderDetailsPage extends StatelessWidget {
+  const OrderDetailsPage({super.key});
+  @override Widget build(BuildContext context) {
+    final title = Get.arguments is String ? Get.arguments as String : 'Borrowing details';
+    return Scaffold(backgroundColor: AppColors.white, appBar: const CustomAppBar(title: 'Order Details'),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        const Icon(Icons.check_circle, color: AppColors.primary, size: 56),
+        const SizedBox(height: 10),
+        const Center(child: Text('Order confirmed', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+        const SizedBox(height: 24),
+        _InfoRow(label: 'Book', value: title),
+        const _InfoRow(label: 'Status', value: 'Confirmed'),
+        const _InfoRow(label: 'Payment', value: 'Pay on collection'),
+        const _InfoRow(label: 'Order number', value: 'KB-2026-001'),
+        const SizedBox(height: 24),
+        CustomButton(text: 'View My Borrowings', onPressed: () => Get.offNamed(AppRoutes.myBorrowings)),
+      ]));
+  }
+}
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+  final String label, value;
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      Text(label, style: const TextStyle(color: AppColors.grey500)), Flexible(child: Text(value, textAlign: TextAlign.end,
+        style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.grey900)))]));
+}
+
+
+
+=== lib/views/cart/cart_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../core/routes/app_routes.dart';
+import '../../controllers/cart_controller.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/cart_item.dart';
+import '../../widgets/async_content.dart';
+import '../../widgets/bottom_nav_bar.dart';
+import '../../widgets/empty_state_widget.dart';
+import '../../widgets/custom_button.dart';
+
+class CartPage extends GetView<CartController> {
+  const CartPage({super.key});
+
+  CartController get _cart => controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context),
+            Expanded(
+              child: AsyncContent(
+                controller: _cart,
+                builder: (context) => _cart.items.isEmpty
+                    ? _buildEmptyCart()
+                    : _buildFilledCart(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: const BottomNavBar(currentIndex: 3),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return SizedBox(
+      height: 58,
+      child: Center(
+        child: Text(
+          'My Cart',
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyCart() {
+    return const Center(
+      child: EmptyStateWidget(
+        icon: Icons.shopping_cart,
+        title: 'Your cart is empty',
+        subtitle: '',
+        iconColor: AppColors.grey200,
+        showCircleBackground: false,
+      ),
+    );
+  }
+
+  Widget _buildFilledCart(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Column(
+        children: [
+          _buildCartItems(context),
+          const SizedBox(height: 16),
+          const Divider(color: AppColors.grey200, height: 1),
+          const SizedBox(height: 18),
+          _buildTotalPayment(context),
+          const SizedBox(height: 20),
+          CustomButton(
+            text: 'Checkout',
+            onPressed: () {
+              Get.toNamed(AppRoutes.confirmOrder);
+            },
+            height: 44,
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCartItems(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.grey200),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          for (final (index, item) in _cart.items.indexed) ...[
+            if (index > 0)
+              const Divider(height: 12, color: AppColors.grey200),
+            _buildCartItem(context, item),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCartItem(BuildContext context, CartItem item) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '1x ${item.title}',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: AppColors.grey900,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Text(
+              formatPrice(item.price),
+              style: textTheme.bodyMedium?.copyWith(
+                color: AppColors.grey900,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 14),
+            IconButton(
+              onPressed: () => _cart.remove(item),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              icon: const Icon(
+                Icons.delete_outline,
+                size: 18,
+                color: AppColors.grey500,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _buildReturnDate(context, item),
+      ],
+    );
+  }
+
+  Widget _buildReturnDate(BuildContext context, CartItem item) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(7),
+      onTap: () async {
+        final initial = item.returnDate.isBefore(DateTime.now())
+            ? DateTime.now().add(const Duration(days: 1))
+            : item.returnDate;
+        final selected = await showDatePicker(
+          context: context,
+          initialDate: initial,
+          firstDate: DateTime.now(),
+          lastDate: DateTime.now().add(const Duration(days: 90)),
+        );
+        if (selected != null) {
+          final index = _cart.items.indexWhere((value) => value.id == item.id);
+          if (index >= 0) {
+            _cart.items[index] = CartItem(
+              id: item.id,
+              title: item.title,
+              price: item.price,
+              returnDate: selected,
+            );
+          }
+        }
+      },
+      child: Container(
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.grey200),
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Row(children: [
+          const Icon(Icons.calendar_today_outlined, size: 13, color: AppColors.grey500),
+          const SizedBox(width: 7),
+          Expanded(child: Text(
+            'Return Date: ${formatDate(item.returnDate)}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey600),
+          )),
+          const Icon(Icons.keyboard_arrow_down, size: 17, color: AppColors.grey500),
+        ]),
+      ),
+    );
+  }
+
+  Widget _buildTotalPayment(BuildContext context) {
+    final totalStyle = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w700);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text('Total Payment', style: totalStyle),
+        Text(formatPrice(_cart.total), style: totalStyle),
+      ],
+    );
+  }
+}
+
+
+=== lib/views/categories/categories_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../controllers/categories_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/book.dart';
+import '../../widgets/async_content.dart';
+import '../../widgets/book_image.dart';
+import '../../widgets/bottom_nav_bar.dart';
+
+class CategoriesPage extends StatefulWidget {
+  const CategoriesPage({super.key});
+
+  @override
+  State<CategoriesPage> createState() => _CategoriesPageState();
+}
+
+class _CategoriesPageState extends State<CategoriesPage> {
+  final CategoriesController _controller = Get.find();
+
+  /// Category name passed by the home page, if any.
+  String? _selectedName = Get.arguments is String
+      ? Get.arguments as String
+      : null;
+
+  /// Falls back to the first entry ("All") for unknown names.
+  int get _selectedCategoryIndex {
+    final index = _controller.categories.indexWhere(
+      (category) => category.name == _selectedName,
+    );
+    return index < 0 ? 0 : index;
+  }
+
+  List<Book> get _filteredBooks {
+    final selected = _selectedCategoryIndex;
+    if (selected == 0) return _controller.books;
+
+    final name = _controller.categories[selected].name;
+    return _controller.books.where((book) => book.category == name).toList();
+  }
+
+  void _selectCategory(int index) {
+    setState(() => _selectedName = _controller.categories[index].name);
+  }
+
+  void _openBookDetails(Book book) {
+    Get.toNamed(AppRoutes.bookDetails, arguments: book);
+  }
+
+  void _openFilter() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Choose Category',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: List.generate(_controller.categories.length, (index) {
+                  final selected = _selectedCategoryIndex == index;
+
+                  return ChoiceChip(
+                    label: Text(_controller.categories[index].name),
+                    selected: selected,
+                    selectedColor: AppColors.primary,
+                    backgroundColor: AppColors.grey50,
+                    labelStyle: TextStyle(
+                      color: selected ? Colors.white : AppColors.grey900,
+                    ),
+                    onSelected: (_) {
+                      _selectCategory(index);
+                      Navigator.pop(sheetContext);
+                    },
+                  );
+                }),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        bottom: false,
+        child: AsyncContent(controller: _controller, builder: _buildContent),
+      ),
+      bottomNavigationBar: const BottomNavBar(currentIndex: 1),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    final books = _filteredBooks;
+
+    // Slivers keep the grid lazy while the header scrolls with it.
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 12),
+
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () {
+                        Get.toNamed(AppRoutes.search);
+                      },
+                      icon: const Icon(
+                        Icons.search,
+                        size: 23,
+                        color: Colors.black87,
+                      ),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 35,
+                        minHeight: 40,
+                      ),
+                    ),
+
+                    const Expanded(
+                      child: Center(
+                        child: Text(
+                          'Category',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    IconButton(
+                      onPressed: _openFilter,
+                      icon: const Icon(
+                        Icons.tune,
+                        size: 22,
+                        color: Colors.black87,
+                      ),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 35,
+                        minHeight: 40,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Horizontal categories
+              SizedBox(
+                height: 34,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: _controller.categories.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 17),
+                  itemBuilder: (context, index) {
+                    final isSelected = _selectedCategoryIndex == index;
+
+                    return GestureDetector(
+                      onTap: () => _selectCategory(index),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          Text(
+                            _controller.categories[index].name,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.grey600,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          if (isSelected)
+                            Container(
+                              height: 2,
+                              width: 18,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 18),
+            ],
+          ),
+        ),
+        if (books.isEmpty)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(top: 80),
+              child: Center(
+                child: Text(
+                  'No books found',
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverGrid.builder(
+              itemCount: books.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 17,
+                childAspectRatio: 0.83,
+              ),
+              itemBuilder: (context, index) => _buildBookTile(books[index]),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 20)),
+      ],
+    );
+  }
+
+  Widget _buildBookTile(Book book) {
+    return GestureDetector(
+      onTap: () => _openBookDetails(book),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(5),
+                color: AppColors.grey50,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: BookImage(
+                url: book.imageUrl,
+                width: double.infinity,
+                fallback: const Center(
+                  child: Icon(Icons.menu_book, size: 40, color: Colors.grey),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Book title
+          Text(
+            book.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Colors.black,
+            ),
+          ),
+
+          const SizedBox(height: 3),
+
+          // Book price
+          Text(
+            book.price == null ? '' : formatPrice(book.price!),
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w400,
+              color: Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+=== lib/views/confirm_order/confirm_order_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../controllers/cart_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../controllers/checkout_controller.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/cart_item.dart';
+import '../../widgets/async_content.dart';
+import '../../widgets/custom_app_bar.dart';
+import '../../widgets/custom_button.dart';
+
+class ConfirmOrderPage extends StatelessWidget {
+  const ConfirmOrderPage({super.key});
+
+  CartController get _cart => Get.find();
+  CheckoutController get _checkout => Get.find();
+
+  void _confirmOrder(BuildContext context) {
+    if (_cart.items.isEmpty) {
+      Get.snackbar('Cart is empty', 'Add a book before confirming your order.');
+      return;
+    }
+    final firstTitle = _cart.items.first.title;
+    _cart.completeOrder();
+    Get.offNamed(AppRoutes.orderDetails, arguments: firstTitle);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      appBar: const CustomAppBar(title: 'Confirm Order'),
+      body: SafeArea(
+        top: false,
+        child: AsyncContent(controller: _checkout, builder: _buildContent),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: CustomButton(
+            text: 'Confirm Order',
+            height: 44,
+            onPressed: () {
+              _confirmOrder(context);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionTitle(context, 'ADDRESS'),
+          const SizedBox(height: 10),
+          _buildAddressCard(context),
+          const SizedBox(height: 18),
+          _buildSectionTitle(context, 'SUMMARY'),
+          const SizedBox(height: 10),
+          _buildSummaryCard(context),
+          const SizedBox(height: 16),
+          _buildPaymentCard(context),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(BuildContext context, String title) {
+    return Text(
+      title,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: AppColors.grey900,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+
+  Widget _buildAddressCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border.all(color: AppColors.grey200),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryLight,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.location_on,
+                  color: AppColors.primary,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _checkout.address.value?.title ?? '',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.grey900,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _checkout.address.value?.details ?? '',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.grey600, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => Get.toNamed(AppRoutes.address),
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.grey50,
+                foregroundColor: AppColors.grey900,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 5,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+              child: Text(
+                'Change',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.grey900,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border.all(color: AppColors.grey200),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        children: [
+          for (final item in _cart.items) _buildOrderItem(context, item),
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: AppColors.grey200),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Total Payment',
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: AppColors.grey900, letterSpacing: 0),
+              ),
+              Text(
+                formatPrice(_cart.total),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.grey900,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrderItem(BuildContext context, CartItem item) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '1x ${item.title}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.grey900,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Return: ${formatDate(item.returnDate)}',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.grey500, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            formatPrice(item.price),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.grey900,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentCard(BuildContext context) {
+    return InkWell(
+      onTap: () => Get.snackbar(
+        'Payment',
+        'Payment will be collected when you pick up the books.',
+      ),
+      borderRadius: BorderRadius.circular(13),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          border: Border.all(color: AppColors.grey200),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.credit_card, color: AppColors.primary, size: 21),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Payment',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.grey900,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Choose your payment',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.grey500),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.grey600, size: 21),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+=== lib/views/home/home_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../controllers/home_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../models/book.dart';
+import '../../widgets/async_content.dart';
+import '../../widgets/bottom_nav_bar.dart';
+import '../../widgets/custom_search_bar.dart';
+import 'widgets/book_rail.dart';
+import 'widgets/category_chips.dart';
+import 'widgets/featured_carousel.dart';
+import '../../widgets/section_header.dart';
+
+class HomePage extends GetView<HomeController> {
+  const HomePage({super.key});
+
+  void _openBookDetails(Book book) {
+    Get.toNamed(AppRoutes.bookDetails, arguments: book);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      body: SafeArea(
+        bottom: false,
+        child: AsyncContent(controller: controller, builder: _buildContent),
+      ),
+      bottomNavigationBar: const BottomNavBar(currentIndex: 0),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(context),
+          const SizedBox(height: 20),
+          _buildSearchBar(),
+          const SizedBox(height: 24),
+          FeaturedCarousel(
+            books: controller.featuredBooks.toList(),
+            onBorrow: _openBookDetails,
+          ),
+          const SizedBox(height: 28),
+          BookRail(
+            title: 'Recently Added',
+            books: controller.recentlyAddedBooks.toList(),
+            onBookTap: _openBookDetails,
+          ),
+          const SizedBox(height: 28),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: SectionHeader(title: 'Book Categories'),
+          ),
+          const SizedBox(height: 16),
+          CategoryChips(
+            categories: controller.categories.toList(),
+            onSelected: (category) => Get.toNamed(
+              AppRoutes.categories,
+              arguments: category.name,
+            ),
+          ),
+          const SizedBox(height: 28),
+          BookRail(
+            title: 'Popular Books',
+            books: controller.popularBooks.toList(),
+            onBookTap: _openBookDetails,
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  // HEADER
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 20, right: 12, top: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hello, Reader!',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'What would you like to read today?',
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.grey600),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () {
+              Get.toNamed(AppRoutes.notifications);
+            },
+            icon: const Icon(
+              Icons.notifications_none_rounded,
+              size: 27,
+              color: AppColors.grey800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // SEARCH BAR
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: CustomSearchBar(
+        hint: 'Search books, authors...',
+        readOnly: true,
+        onTap: () {
+          Get.toNamed(AppRoutes.search);
+        },
+      ),
+    );
+  }
+}
+
+
+=== lib/views/home/widgets/book_rail.dart ===
+import 'package:flutter/material.dart';
+
+import '../../../models/book.dart';
+import '../../../widgets/book_card.dart';
+import '../../../widgets/section_header.dart';
+
+/// A titled, horizontally scrolling row of books.
+class BookRail extends StatelessWidget {
+  const BookRail({
+    super.key,
+    required this.title,
+    required this.books,
+    required this.onBookTap,
+  });
+
+  final String title;
+  final List<Book> books;
+  final ValueChanged<Book> onBookTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: SectionHeader(title: title),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 225,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            scrollDirection: Axis.horizontal,
+            itemCount: books.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            itemBuilder: (context, index) {
+              final book = books[index];
+
+              return SizedBox(
+                width: 125,
+                child: BookCard(
+                  title: book.title,
+                  subtitle: book.author,
+                  imageUrl: book.imageUrl,
+                  onTap: () => onBookTap(book),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+=== lib/views/home/widgets/category_chips.dart ===
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../models/book_category.dart';
+
+class CategoryChips extends StatefulWidget {
+  const CategoryChips({
+    super.key,
+    required this.categories,
+    required this.onSelected,
+  });
+
+  final List<BookCategory> categories;
+  final ValueChanged<BookCategory> onSelected;
+
+  @override
+  State<CategoryChips> createState() => _CategoryChipsState();
+}
+
+class _CategoryChipsState extends State<CategoryChips> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 42,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        scrollDirection: Axis.horizontal,
+        itemCount: widget.categories.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final isSelected = _selectedIndex == index;
+
+          return GestureDetector(
+            onTap: () {
+              setState(() => _selectedIndex = index);
+              widget.onSelected(widget.categories[index]);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.primary : AppColors.primary50,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Text(
+                widget.categories[index].name,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: isSelected ? AppColors.white : AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+=== lib/views/home/widgets/featured_carousel.dart ===
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../models/book.dart';
+import '../../../widgets/book_image.dart';
+
+/// Owns its page index so that swiping rebuilds only the carousel.
+class FeaturedCarousel extends StatefulWidget {
+  const FeaturedCarousel({
+    super.key,
+    required this.books,
+    required this.onBorrow,
+  });
+
+  final List<Book> books;
+  final ValueChanged<Book> onBorrow;
+
+  @override
+  State<FeaturedCarousel> createState() => _FeaturedCarouselState();
+}
+
+class _FeaturedCarouselState extends State<FeaturedCarousel> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: 240,
+          child: PageView.builder(
+            itemCount: widget.books.length,
+            onPageChanged: (index) => setState(() => _index = index),
+            itemBuilder: (context, index) =>
+                _buildSlide(context, widget.books[index]),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            widget.books.length,
+            (index) => AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: _index == index ? 20 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: _index == index ? AppColors.primary : AppColors.grey300,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSlide(BuildContext context, Book book) {
+    final onBorrow = widget.onBorrow;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'FEATURED BOOK',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(
+                          color: AppColors.white.withValues(
+                            alpha: 0.75,
+                          ),
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    book.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(
+                          color: AppColors.white,
+                          fontSize: 20,
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    book.author ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(
+                          color: AppColors.white.withValues(
+                            alpha: 0.8,
+                          ),
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    book.description ?? '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.white),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 36,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        onBorrow(book);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.white,
+                        foregroundColor: AppColors.primary,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Borrow Book',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: BookImage(
+                  url: book.imageUrl,
+                  height: 165,
+                  fallback: const Icon(
+                    Icons.menu_book_rounded,
+                    color: AppColors.white,
+                    size: 55,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+=== lib/views/search/search_page.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../controllers/book_search_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../models/book.dart';
+import '../../widgets/async_content.dart';
+import '../../widgets/custom_search_bar.dart';
+import '../../widgets/empty_state_widget.dart';
+import '../../widgets/book_card.dart';
+
+class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+
+  @override
+  State<SearchPage> createState() => _SearchPageState();
+}
+
+class _SearchPageState extends State<SearchPage> {
+  final TextEditingController _searchController = TextEditingController();
+
+  String _searchQuery = '';
+
+  final BookSearchController _catalog = Get.find();
+
+  List<Book> get _filteredBooks {
+    final query = _searchQuery.toLowerCase().trim();
+    if (query.isEmpty) return const [];
+
+    return _catalog.books.where((book) => book.matches(query)).toList();
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchQuery = value;
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+
+    setState(() {
+      _searchQuery = '';
+    });
+  }
+
+  void _openBookDetails(Book book) {
+    Get.toNamed(AppRoutes.bookDetails, arguments: book);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+
+            // Header
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Get.back(),
+                    child: const Icon(
+                      Icons.arrow_back,
+                      size: 22,
+                      color: AppColors.grey900,
+                    ),
+                  ),
+
+                  const Expanded(
+                    child: Center(
+                      child: Text(
+                        'Search',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.grey900,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(width: 22),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Search Field
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: CustomSearchBar(
+                controller: _searchController,
+                hint: 'Search',
+                onChanged: _onSearchChanged,
+                onClear: _clearSearch,
+                showClearButton: _searchQuery.isNotEmpty,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Search Results / Empty State
+            Expanded(
+              child: AsyncContent(
+                controller: _catalog,
+                builder: (_) => _buildSearchContent(_filteredBooks),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchContent(List<Book> results) {
+    // Initial state: no search entered
+    if (_searchQuery.trim().isEmpty) {
+      return const SizedBox.expand();
+    }
+
+    // No results state
+    if (results.isEmpty) {
+      return const Center(
+        child: EmptyStateWidget(
+          icon: Icons.search_off_rounded,
+          title: 'No results found',
+          subtitle: 'No matching books were found for your search.',
+          iconColor: AppColors.primary,
+          showCircleBackground: true,
+        ),
+      );
+    }
+
+    // Search results
+    return GridView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      physics: const BouncingScrollPhysics(),
+      itemCount: results.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 14,
+        mainAxisSpacing: 18,
+        childAspectRatio: 0.72,
+      ),
+      itemBuilder: (context, index) {
+        final book = results[index];
+
+        return BookCard(
+          title: book.title,
+          subtitle: book.author,
+          imageUrl: book.imageUrl,
+          onTap: () => _openBookDetails(book),
+        );
+      },
+    );
+  }
+}
+
+
+=== lib/widgets/async_content.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../controllers/async_controller.dart';
+import 'empty_state_widget.dart';
+import 'loading_widget.dart';
+
+/// Shows loading and error states, then [builder] once data is ready.
+class AsyncContent extends StatelessWidget {
+  const AsyncContent({
+    super.key,
+    required this.controller,
+    required this.builder,
+  });
+
+  final AsyncController controller;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      if (controller.isLoading.value) return const LoadingWidget();
+
+      final error = controller.errorMessage.value;
+      if (error.isEmpty) return builder(context);
+
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          EmptyStateWidget(icon: Icons.cloud_off_rounded, title: error),
+          TextButton(onPressed: controller.load, child: const Text('Retry')),
+        ],
+      );
+    });
+  }
+}
+
+
+=== lib/widgets/book_card.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+import 'book_image.dart';
+
+class BookCard extends StatelessWidget {
+  final String title;
+  final String imageUrl;
+  final String? subtitle;
+  final String? price;
+  final Widget? statusBadge;
+  final VoidCallback? onTap;
+  final VoidCallback? onViewDetails;
+
+  const BookCard({
+    super.key,
+    required this.title,
+    required this.imageUrl,
+    this.subtitle,
+    this.price,
+    this.statusBadge,
+    this.onTap,
+    this.onViewDetails,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: double.infinity,
+                color: AppColors.grey100,
+                child: BookImage(
+                  url: imageUrl,
+                  fallback: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 40,
+                    color: AppColors.grey400,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(letterSpacing: 0),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          if (price != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              price!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (statusBadge != null) ...[const SizedBox(height: 4), statusBadge!],
+          if (onViewDetails != null) ...[
+            const SizedBox(height: 4),
+            GestureDetector(
+              onTap: onViewDetails,
+              child: Text(
+                'View Details',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/book_image.dart ===
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+/// Network book cover, decoded no larger than needed to save memory.
+class BookImage extends StatelessWidget {
+  const BookImage({
+    super.key,
+    required this.url,
+    required this.fallback,
+    this.width,
+    this.height,
+  });
+
+  final String url;
+  final Widget fallback;
+  final double? width;
+  final double? height;
+
+  static double _finiteOr(double? value, double fallback) =>
+      value != null && value.isFinite ? value : fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    if (url.isEmpty) return fallback;
+
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final boxWidth = _finiteOr(width, constraints.maxWidth);
+        final boxHeight = _finiteOr(height, constraints.maxHeight);
+        // Twice the height keeps landscape sources (up to 2:1) sharp with
+        // BoxFit.cover.
+        final target = math.max(boxWidth, boxHeight * 2) * ratio;
+
+        return Image.network(
+          url,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+          cacheWidth: target.isFinite ? target.round() : null,
+          errorBuilder: (_, _, _) => fallback,
+        );
+      },
+    );
+  }
+}
+
+
+=== lib/widgets/bottom_nav_bar.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/routes/app_navigation.dart';
+import '../core/theme/app_colors.dart';
+
+class BottomNavBar extends StatelessWidget {
+  final int currentIndex;
+
+  const BottomNavBar({super.key, required this.currentIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    return BottomNavigationBar(
+      currentIndex: currentIndex,
+      onTap: (index) =>
+          AppNavigation.switchTab(from: currentIndex, to: index),
+      type: BottomNavigationBarType.fixed,
+      backgroundColor: AppColors.white,
+      selectedItemColor: AppColors.primary,
+      unselectedItemColor: AppColors.grey400,
+      selectedFontSize: 12,
+      unselectedFontSize: 12,
+      elevation: 8,
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.article_rounded),
+          label: 'Category',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.favorite_rounded),
+          label: 'Favorites',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.shopping_cart_rounded),
+          label: 'Cart',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person_rounded),
+          label: 'Profile',
+        ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/custom_app_bar.dart ===
+import 'package:flutter/material.dart';
+
+class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final bool showBack;
+  final VoidCallback? onBack;
+  final List<Widget>? actions;
+
+  const CustomAppBar({
+    super.key,
+    required this.title,
+    this.showBack = true,
+    this.onBack,
+    this.actions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      leading: showBack
+          ? IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+            )
+          : null,
+      title: Text(title),
+      actions: actions,
+    );
+  }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+
+=== lib/widgets/custom_button.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class CustomButton extends StatelessWidget {
+  final String text;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final bool isSecondary;
+  final Color? backgroundColor;
+  final Color? textColor;
+  final double height;
+  final double? width;
+
+  const CustomButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    this.isLoading = false,
+    this.isSecondary = false,
+    this.backgroundColor,
+    this.textColor,
+    this.height = 52,
+    this.width = double.infinity,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color effectiveBg =
+        backgroundColor ??
+        (isSecondary ? AppColors.primary50 : AppColors.primary);
+    final Color effectiveText =
+        textColor ?? (isSecondary ? AppColors.primary : AppColors.white);
+
+    return SizedBox(
+      width: width,
+      height: height,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: effectiveBg,
+          foregroundColor: effectiveText,
+          disabledBackgroundColor: effectiveBg.withValues(alpha: 0.6),
+          elevation: 0,
+          shape: const StadiumBorder(),
+        ),
+        child: isLoading
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: effectiveText,
+                ),
+              )
+            : Text(
+                text,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: effectiveText),
+              ),
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/custom_search_bar.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class CustomSearchBar extends StatelessWidget {
+  final TextEditingController? controller;
+  final String hint;
+  final bool readOnly;
+  final bool showClearButton;
+  final VoidCallback? onTap;
+  final VoidCallback? onClear;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  const CustomSearchBar({
+    super.key,
+    this.controller,
+    this.hint = 'Search',
+    this.readOnly = false,
+    this.showClearButton = false,
+    this.onTap,
+    this.onClear,
+    this.onChanged,
+    this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      readOnly: readOnly,
+      onTap: onTap,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      textInputAction: TextInputAction.search,
+      style: Theme.of(context).textTheme.bodyLarge,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: const Icon(
+          Icons.search,
+          color: AppColors.grey400,
+          size: 22,
+        ),
+        suffixIcon: showClearButton
+            ? IconButton(
+                onPressed: onClear,
+                icon: const Icon(
+                  Icons.cancel,
+                  color: AppColors.grey400,
+                  size: 20,
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/custom_text_field.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class CustomTextField extends StatelessWidget {
+  final String label;
+  final String hint;
+  final TextEditingController? controller;
+  final bool obscureText;
+  final TextInputType keyboardType;
+  final TextInputAction textInputAction;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? Function(String?)? validator;
+  final bool readOnly;
+
+  const CustomTextField({
+    super.key,
+    required this.label,
+    required this.hint,
+    this.controller,
+    this.obscureText = false,
+    this.keyboardType = TextInputType.text,
+    this.textInputAction = TextInputAction.next,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.validator,
+    this.readOnly = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: AppColors.grey900, letterSpacing: 0),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          validator: validator,
+          readOnly: readOnly,
+          style: Theme.of(context).textTheme.bodyLarge,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: prefixIcon,
+            suffixIcon: suffixIcon,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/empty_state_widget.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class EmptyStateWidget extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color iconColor;
+  final bool showCircleBackground;
+
+  const EmptyStateWidget({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.iconColor = AppColors.grey200,
+    this.showCircleBackground = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            showCircleBackground
+                ? Container(
+                    width: 96,
+                    height: 96,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary50,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 46, color: iconColor),
+                  )
+                : Icon(icon, size: 110, color: iconColor),
+            const SizedBox(height: 20),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                subtitle!,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.grey500),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/horizontal_filter_tabs.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class HorizontalFilterTabs extends StatelessWidget {
+  final List<String> tabs;
+  final int selectedIndex;
+  final ValueChanged<int> onTabSelected;
+
+  const HorizontalFilterTabs({
+    super.key,
+    required this.tabs,
+    required this.selectedIndex,
+    required this.onTabSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: tabs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 24),
+        itemBuilder: (context, index) {
+          final bool isSelected = index == selectedIndex;
+          return GestureDetector(
+            onTap: () => onTabSelected(index),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tabs[index],
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: isSelected ? AppColors.grey900 : AppColors.grey500,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 2.5,
+                  width: isSelected ? 16 : 0,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/loading_widget.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class LoadingWidget extends StatelessWidget {
+  final String? message;
+
+  const LoadingWidget({super.key, this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(color: AppColors.primary),
+          if (message != null) ...[
+            const SizedBox(height: 12),
+            Text(message!, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/section_header.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class SectionHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback? onSeeAll;
+
+  const SectionHeader({super.key, required this.title, this.onSeeAll});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        if (onSeeAll != null)
+          TextButton(
+            onPressed: onSeeAll,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'See all',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/star_rating_bar.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class StarRatingBar extends StatelessWidget {
+  final double rating;
+  final double starSize;
+
+  const StarRatingBar({super.key, required this.rating, this.starSize = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    final int filledStars = rating.round().clamp(0, 5);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ...List.generate(5, (index) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(
+              Icons.star_rounded,
+              size: starSize,
+              color: index < filledStars ? AppColors.yellow : AppColors.grey900,
+            ),
+          );
+        }),
+        const SizedBox(width: 4),
+        Text(
+          '(${rating.toStringAsFixed(1)})',
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(letterSpacing: 0),
+        ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/status_badge.dart ===

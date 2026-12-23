@@ -1,4 +1,3 @@
-// lib/core/widgets/empty_state_widget.dart
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';

@@ -1,4 +1,3 @@
-// lib/core/widgets/star_rating_bar.dart
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';

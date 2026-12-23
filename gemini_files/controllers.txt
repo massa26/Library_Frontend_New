@@ -1,0 +1,185 @@
+
+
+=== lib/controllers/async_controller.dart ===
+import 'package:get/get.dart';
+
+/// Loading and error state shared by every data controller.
+abstract class AsyncController extends GetxController {
+  final isLoading = true.obs;
+  final errorMessage = ''.obs;
+
+  /// Fetches the controller's data.
+  Future<void> fetch();
+
+  @override
+  void onInit() {
+    super.onInit();
+    load();
+  }
+
+  Future<void> load() async {
+    isLoading.value = true;
+    errorMessage.value = '';
+    try {
+      await fetch();
+    } catch (error, stackTrace) {
+      Get.log('$runtimeType failed: $error\n$stackTrace', isError: true);
+      errorMessage.value = 'Failed to load data. Please try again.';
+    } finally {
+      isLoading.value = false;
+    }
+  }
+}
+
+
+=== lib/controllers/book_search_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/book.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class BookSearchController extends AsyncController {
+  BookSearchController(this._service);
+
+  final LibraryService _service;
+
+  final books = <Book>[].obs;
+
+  @override
+  Future<void> fetch() async =>
+      books.assignAll(await _service.getSearchableBooks());
+}
+
+
+=== lib/controllers/cart_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/cart_item.dart';
+import '../models/book.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+/// App-wide cart, shared by the cart and checkout pages.
+class CartController extends AsyncController {
+  CartController(this._service);
+
+  final LibraryService _service;
+
+  final items = <CartItem>[].obs;
+  final borrowedItems = <CartItem>[].obs;
+
+  double get total => items.fold<double>(0, (sum, item) => sum + item.price);
+
+  @override
+  Future<void> fetch() async {
+    final loaded = await _service.getCartItems();
+    items.assignAll(loaded);
+    // Demo active loans for the populated notification and borrowing states.
+    borrowedItems.assignAll(loaded);
+  }
+
+  void remove(CartItem item) => items.removeWhere((value) => value.id == item.id);
+
+  bool containsBook(String id) => items.any((item) => item.id == id);
+
+  void addBook(Book book, {DateTime? returnDate}) {
+    if (containsBook(book.id)) return;
+    items.add(CartItem(
+      id: book.id,
+      title: book.title,
+      price: book.price ?? 0,
+      returnDate: returnDate ?? DateTime.now().add(const Duration(days: 14)),
+    ));
+  }
+
+  void completeOrder() {
+    borrowedItems.addAll(items);
+    items.clear();
+  }
+
+  void clear() => items.clear();
+}
+
+
+=== lib/controllers/categories_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/book.dart';
+import '../models/book_category.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class CategoriesController extends AsyncController {
+  CategoriesController(this._service);
+
+  final LibraryService _service;
+
+  final books = <Book>[].obs;
+  final categories = <BookCategory>[].obs;
+
+  @override
+  Future<void> fetch() async {
+    final (loadedBooks, loadedCategories) = await (
+      _service.getCatalogBooks(),
+      _service.getCatalogCategories(),
+    ).wait;
+
+    books.assignAll(loadedBooks);
+    categories.assignAll(loadedCategories);
+  }
+}
+
+
+=== lib/controllers/checkout_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/address.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class CheckoutController extends AsyncController {
+  CheckoutController(this._service);
+
+  final LibraryService _service;
+
+  final address = Rxn<Address>();
+
+  @override
+  Future<void> fetch() async => address.value = await _service.getAddress();
+}
+
+
+=== lib/controllers/home_controller.dart ===
+import 'package:get/get.dart';
+
+import '../models/book.dart';
+import '../models/book_category.dart';
+import '../services/library_service.dart';
+import 'async_controller.dart';
+
+class HomeController extends AsyncController {
+  HomeController(this._service);
+
+  final LibraryService _service;
+
+  final featuredBooks = <Book>[].obs;
+  final recentlyAddedBooks = <Book>[].obs;
+  final popularBooks = <Book>[].obs;
+  final categories = <BookCategory>[].obs;
+
+  @override
+  Future<void> fetch() async {
+    final (featured, recent, popular, loadedCategories) = await (
+      _service.getFeaturedBooks(),
+      _service.getRecentlyAddedBooks(),
+      _service.getPopularBooks(),
+      _service.getHomeCategories(),
+    ).wait;
+
+    featuredBooks.assignAll(featured);
+    recentlyAddedBooks.assignAll(recent);
+    popularBooks.assignAll(popular);
+    categories.assignAll(loadedCategories);
+  }
+}

@@ -1,0 +1,695 @@
+
+
+=== lib/widgets/async_content.dart ===
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../controllers/async_controller.dart';
+import 'empty_state_widget.dart';
+import 'loading_widget.dart';
+
+/// Shows loading and error states, then [builder] once data is ready.
+class AsyncContent extends StatelessWidget {
+  const AsyncContent({
+    super.key,
+    required this.controller,
+    required this.builder,
+  });
+
+  final AsyncController controller;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      if (controller.isLoading.value) return const LoadingWidget();
+
+      final error = controller.errorMessage.value;
+      if (error.isEmpty) return builder(context);
+
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          EmptyStateWidget(icon: Icons.cloud_off_rounded, title: error),
+          TextButton(onPressed: controller.load, child: const Text('Retry')),
+        ],
+      );
+    });
+  }
+}
+
+
+=== lib/widgets/book_card.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+import 'book_image.dart';
+
+class BookCard extends StatelessWidget {
+  final String title;
+  final String imageUrl;
+  final String? subtitle;
+  final String? price;
+  final Widget? statusBadge;
+  final VoidCallback? onTap;
+  final VoidCallback? onViewDetails;
+
+  const BookCard({
+    super.key,
+    required this.title,
+    required this.imageUrl,
+    this.subtitle,
+    this.price,
+    this.statusBadge,
+    this.onTap,
+    this.onViewDetails,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: double.infinity,
+                color: AppColors.grey100,
+                child: BookImage(
+                  url: imageUrl,
+                  fallback: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 40,
+                    color: AppColors.grey400,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(letterSpacing: 0),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          if (price != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              price!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (statusBadge != null) ...[const SizedBox(height: 4), statusBadge!],
+          if (onViewDetails != null) ...[
+            const SizedBox(height: 4),
+            GestureDetector(
+              onTap: onViewDetails,
+              child: Text(
+                'View Details',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/book_image.dart ===
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+/// Network book cover, decoded no larger than needed to save memory.
+class BookImage extends StatelessWidget {
+  const BookImage({
+    super.key,
+    required this.url,
+    required this.fallback,
+    this.width,
+    this.height,
+  });
+
+  final String url;
+  final Widget fallback;
+  final double? width;
+  final double? height;
+
+  static double _finiteOr(double? value, double fallback) =>
+      value != null && value.isFinite ? value : fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    if (url.isEmpty) return fallback;
+
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final boxWidth = _finiteOr(width, constraints.maxWidth);
+        final boxHeight = _finiteOr(height, constraints.maxHeight);
+        // Twice the height keeps landscape sources (up to 2:1) sharp with
+        // BoxFit.cover.
+        final target = math.max(boxWidth, boxHeight * 2) * ratio;
+
+        return Image.network(
+          url,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+          cacheWidth: target.isFinite ? target.round() : null,
+          errorBuilder: (_, _, _) => fallback,
+        );
+      },
+    );
+  }
+}
+
+
+=== lib/widgets/bottom_nav_bar.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/routes/app_navigation.dart';
+import '../core/theme/app_colors.dart';
+
+class BottomNavBar extends StatelessWidget {
+  final int currentIndex;
+
+  const BottomNavBar({super.key, required this.currentIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    return BottomNavigationBar(
+      currentIndex: currentIndex,
+      onTap: (index) =>
+          AppNavigation.switchTab(from: currentIndex, to: index),
+      type: BottomNavigationBarType.fixed,
+      backgroundColor: AppColors.white,
+      selectedItemColor: AppColors.primary,
+      unselectedItemColor: AppColors.grey400,
+      selectedFontSize: 12,
+      unselectedFontSize: 12,
+      elevation: 8,
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.article_rounded),
+          label: 'Category',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.favorite_rounded),
+          label: 'Favorites',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.shopping_cart_rounded),
+          label: 'Cart',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.person_rounded),
+          label: 'Profile',
+        ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/custom_app_bar.dart ===
+import 'package:flutter/material.dart';
+
+class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final bool showBack;
+  final VoidCallback? onBack;
+  final List<Widget>? actions;
+
+  const CustomAppBar({
+    super.key,
+    required this.title,
+    this.showBack = true,
+    this.onBack,
+    this.actions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      automaticallyImplyLeading: false,
+      leading: showBack
+          ? IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+            )
+          : null,
+      title: Text(title),
+      actions: actions,
+    );
+  }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+
+=== lib/widgets/custom_button.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class CustomButton extends StatelessWidget {
+  final String text;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final bool isSecondary;
+  final Color? backgroundColor;
+  final Color? textColor;
+  final double height;
+  final double? width;
+
+  const CustomButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    this.isLoading = false,
+    this.isSecondary = false,
+    this.backgroundColor,
+    this.textColor,
+    this.height = 52,
+    this.width = double.infinity,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color effectiveBg =
+        backgroundColor ??
+        (isSecondary ? AppColors.primary50 : AppColors.primary);
+    final Color effectiveText =
+        textColor ?? (isSecondary ? AppColors.primary : AppColors.white);
+
+    return SizedBox(
+      width: width,
+      height: height,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: effectiveBg,
+          foregroundColor: effectiveText,
+          disabledBackgroundColor: effectiveBg.withValues(alpha: 0.6),
+          elevation: 0,
+          shape: const StadiumBorder(),
+        ),
+        child: isLoading
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: effectiveText,
+                ),
+              )
+            : Text(
+                text,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: effectiveText),
+              ),
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/custom_search_bar.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class CustomSearchBar extends StatelessWidget {
+  final TextEditingController? controller;
+  final String hint;
+  final bool readOnly;
+  final bool showClearButton;
+  final VoidCallback? onTap;
+  final VoidCallback? onClear;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  const CustomSearchBar({
+    super.key,
+    this.controller,
+    this.hint = 'Search',
+    this.readOnly = false,
+    this.showClearButton = false,
+    this.onTap,
+    this.onClear,
+    this.onChanged,
+    this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      readOnly: readOnly,
+      onTap: onTap,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      textInputAction: TextInputAction.search,
+      style: Theme.of(context).textTheme.bodyLarge,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: const Icon(
+          Icons.search,
+          color: AppColors.grey400,
+          size: 22,
+        ),
+        suffixIcon: showClearButton
+            ? IconButton(
+                onPressed: onClear,
+                icon: const Icon(
+                  Icons.cancel,
+                  color: AppColors.grey400,
+                  size: 20,
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/custom_text_field.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class CustomTextField extends StatelessWidget {
+  final String label;
+  final String hint;
+  final TextEditingController? controller;
+  final bool obscureText;
+  final TextInputType keyboardType;
+  final TextInputAction textInputAction;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final String? Function(String?)? validator;
+  final bool readOnly;
+
+  const CustomTextField({
+    super.key,
+    required this.label,
+    required this.hint,
+    this.controller,
+    this.obscureText = false,
+    this.keyboardType = TextInputType.text,
+    this.textInputAction = TextInputAction.next,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.validator,
+    this.readOnly = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: AppColors.grey900, letterSpacing: 0),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          validator: validator,
+          readOnly: readOnly,
+          style: Theme.of(context).textTheme.bodyLarge,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: prefixIcon,
+            suffixIcon: suffixIcon,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/empty_state_widget.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class EmptyStateWidget extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color iconColor;
+  final bool showCircleBackground;
+
+  const EmptyStateWidget({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.iconColor = AppColors.grey200,
+    this.showCircleBackground = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            showCircleBackground
+                ? Container(
+                    width: 96,
+                    height: 96,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary50,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 46, color: iconColor),
+                  )
+                : Icon(icon, size: 110, color: iconColor),
+            const SizedBox(height: 20),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                subtitle!,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.grey500),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/horizontal_filter_tabs.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class HorizontalFilterTabs extends StatelessWidget {
+  final List<String> tabs;
+  final int selectedIndex;
+  final ValueChanged<int> onTabSelected;
+
+  const HorizontalFilterTabs({
+    super.key,
+    required this.tabs,
+    required this.selectedIndex,
+    required this.onTabSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: tabs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 24),
+        itemBuilder: (context, index) {
+          final bool isSelected = index == selectedIndex;
+          return GestureDetector(
+            onTap: () => onTabSelected(index),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tabs[index],
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: isSelected ? AppColors.grey900 : AppColors.grey500,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 2.5,
+                  width: isSelected ? 16 : 0,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/loading_widget.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class LoadingWidget extends StatelessWidget {
+  final String? message;
+
+  const LoadingWidget({super.key, this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(color: AppColors.primary),
+          if (message != null) ...[
+            const SizedBox(height: 12),
+            Text(message!, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+
+=== lib/widgets/section_header.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class SectionHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback? onSeeAll;
+
+  const SectionHeader({super.key, required this.title, this.onSeeAll});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        if (onSeeAll != null)
+          TextButton(
+            onPressed: onSeeAll,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'See all',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/star_rating_bar.dart ===
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_colors.dart';
+
+class StarRatingBar extends StatelessWidget {
+  final double rating;
+  final double starSize;
+
+  const StarRatingBar({super.key, required this.rating, this.starSize = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    final int filledStars = rating.round().clamp(0, 5);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ...List.generate(5, (index) {
+          return Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(
+              Icons.star_rounded,
+              size: starSize,
+              color: index < filledStars ? AppColors.yellow : AppColors.grey900,
+            ),
+          );
+        }),
+        const SizedBox(width: 4),
+        Text(
+          '(${rating.toStringAsFixed(1)})',
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(letterSpacing: 0),
+        ),
+      ],
+    );
+  }
+}
+
+
+=== lib/widgets/status_badge.dart ===

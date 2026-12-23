@@ -1,4 +1,3 @@
-// lib/core/widgets/horizontal_filter_tabs.dart
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
@@ -22,7 +21,7 @@ class HorizontalFilterTabs extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: tabs.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 24),
+        separatorBuilder: (_, _) => const SizedBox(width: 24),
         itemBuilder: (context, index) {
           final bool isSelected = index == selectedIndex;
           return GestureDetector(

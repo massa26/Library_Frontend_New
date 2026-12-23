@@ -1,50 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
+import '../../controllers/cart_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../controllers/checkout_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/cart_item.dart';
+import '../../widgets/async_content.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_button.dart';
 
 class ConfirmOrderPage extends StatelessWidget {
   const ConfirmOrderPage({super.key});
 
-  static const List<Map<String, String>> _orderItems = [
-    {
-      'title': 'Carrie Fisher',
-      'price': '\$19.99',
-      'returnDate': 'Dec 15, 2026',
-    },
-    {
-      'title': 'The Da Vinci Code',
-      'price': '\$39.99',
-      'returnDate': 'Dec 18, 2026',
-    },
-  ];
-
-  static const String _totalPayment = '\$59.98';
+  CartController get _cart => Get.find();
+  CheckoutController get _checkout => Get.find();
 
   void _confirmOrder(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.check_circle_outline, color: Colors.white),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text('Your order has been confirmed successfully!'),
-              ),
-            ],
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.all(16),
-          duration: const Duration(seconds: 3),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
+    if (_cart.items.isEmpty) {
+      Get.snackbar('Cart is empty', 'Add a book before confirming your order.');
+      return;
+    }
+    final firstTitle = _cart.items.first.title;
+    _cart.completeOrder();
+    Get.offNamed(AppRoutes.orderDetails, arguments: firstTitle);
   }
 
   @override
@@ -54,29 +34,7 @@ class ConfirmOrderPage extends StatelessWidget {
       appBar: const CustomAppBar(title: 'Confirm Order'),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionTitle(context, 'ADDRESS'),
-              const SizedBox(height: 10),
-              _buildAddressCard(context),
-
-              const SizedBox(height: 18),
-
-              _buildSectionTitle(context, 'SUMMARY'),
-              const SizedBox(height: 10),
-              _buildSummaryCard(context),
-
-              const SizedBox(height: 16),
-
-              _buildPaymentCard(context),
-
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
+        child: AsyncContent(controller: _checkout, builder: _buildContent),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -90,6 +48,27 @@ class ConfirmOrderPage extends StatelessWidget {
             },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionTitle(context, 'ADDRESS'),
+          const SizedBox(height: 10),
+          _buildAddressCard(context),
+          const SizedBox(height: 18),
+          _buildSectionTitle(context, 'SUMMARY'),
+          const SizedBox(height: 10),
+          _buildSummaryCard(context),
+          const SizedBox(height: 16),
+          _buildPaymentCard(context),
+          const SizedBox(height: 24),
+        ],
       ),
     );
   }
@@ -139,7 +118,7 @@ class ConfirmOrderPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Utama Street No.20',
+                      _checkout.address.value?.title ?? '',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.grey900,
                         fontWeight: FontWeight.w700,
@@ -147,7 +126,7 @@ class ConfirmOrderPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Dumbo Street No.20, Dumbo, New York 10001, United States',
+                      _checkout.address.value?.details ?? '',
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: AppColors.grey600, height: 1.4),
                     ),
@@ -160,7 +139,7 @@ class ConfirmOrderPage extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () {},
+              onPressed: () => Get.toNamed(AppRoutes.address),
               style: TextButton.styleFrom(
                 backgroundColor: AppColors.grey50,
                 foregroundColor: AppColors.grey900,
@@ -199,7 +178,7 @@ class ConfirmOrderPage extends StatelessWidget {
       ),
       child: Column(
         children: [
-          ..._orderItems.map((item) => _buildOrderItem(context, item)),
+          for (final item in _cart.items) _buildOrderItem(context, item),
           const SizedBox(height: 10),
           const Divider(height: 1, color: AppColors.grey200),
           const SizedBox(height: 12),
@@ -212,7 +191,7 @@ class ConfirmOrderPage extends StatelessWidget {
                     ?.copyWith(color: AppColors.grey900, letterSpacing: 0),
               ),
               Text(
-                _totalPayment,
+                formatPrice(_cart.total),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.grey900,
                   fontWeight: FontWeight.w700,
@@ -225,7 +204,7 @@ class ConfirmOrderPage extends StatelessWidget {
     );
   }
 
-  Widget _buildOrderItem(BuildContext context, Map<String, String> item) {
+  Widget _buildOrderItem(BuildContext context, CartItem item) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -236,7 +215,7 @@ class ConfirmOrderPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '1x ${item['title']}',
+                  '1x ${item.title}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: AppColors.grey900,
                     fontWeight: FontWeight.w600,
@@ -244,7 +223,7 @@ class ConfirmOrderPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Return: ${item['returnDate']}',
+                  'Return: ${formatDate(item.returnDate)}',
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: AppColors.grey500, fontSize: 10),
                 ),
@@ -253,7 +232,7 @@ class ConfirmOrderPage extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            item['price']!,
+            formatPrice(item.price),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: AppColors.grey900,
               fontWeight: FontWeight.w700,
@@ -266,7 +245,10 @@ class ConfirmOrderPage extends StatelessWidget {
 
   Widget _buildPaymentCard(BuildContext context) {
     return InkWell(
-      onTap: () {},
+      onTap: () => Get.snackbar(
+        'Payment',
+        'Payment will be collected when you pick up the books.',
+      ),
       borderRadius: BorderRadius.circular(13),
       child: Container(
         width: double.infinity,

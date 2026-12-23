@@ -1,4 +1,3 @@
-// lib/core/routes/app_routes.dart
 class AppRoutes {
   AppRoutes._();
 
@@ -32,6 +31,4 @@ class AppRoutes {
   static const String myAccount = '/my-account';
   static const String address = '/address';
   static const String favorites = '/favorites';
-
-
 }

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../controllers/cart_controller.dart';
+import '../../core/routes/app_routes.dart';
+import '../../mock_data/library_mock_data.dart';
+import '../../models/book.dart';
+import '../../widgets/book_image.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_app_bar.dart';
-import '../../widgets/star_rating_bar.dart';
-import '../../widgets/favorite_button.dart';
 
 class BookDetailsPage extends StatefulWidget {
   const BookDetailsPage({super.key});
@@ -15,40 +18,22 @@ class BookDetailsPage extends StatefulWidget {
 }
 
 class _BookDetailsPageState extends State<BookDetailsPage> {
-  bool isFavorite = false;
-
-  late final Map<String, dynamic> book;
+  final CartController _cart = Get.find();
+  late final Book _book;
 
   @override
   void initState() {
     super.initState();
-
     final arguments = Get.arguments;
-
-    book = arguments is Map
-        ? Map<String, dynamic>.from(arguments)
-        : {
-            'title': 'Atomic Habits',
-            'author': 'James Clear',
-            'image': 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600',
-            'description': 'An easy and proven way to build good habits and break bad ones.',
-            'rating': 4.8,
-            'category': 'Self Development',
-            'pages': '320',
-            'language': 'English',
-            'status': 'Available',
-          };
+    _book = arguments is Book ? arguments : LibraryMockData.defaultBook;
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = book['title']?.toString() ?? 'Book Title';
-    final author = book['author']?.toString() ?? 'Unknown Author';
-    final image = (book['image'] ?? book['imageUrl'] ?? '').toString();
+    final author = _book.author ?? 'Unknown Author';
     final description =
-        book['description']?.toString() ??
-        'No description available for this book.';
-    final rating = (book['rating'] as num?)?.toDouble() ?? 4.8;
+        _book.description ?? 'No description available for this book.';
+    final rating = _book.rating ?? 4.8;
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -67,28 +52,21 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
+                      color: Colors.black.withValues(alpha: 0.08),
                       blurRadius: 15,
                       offset: const Offset(0, 6),
                     ),
                   ],
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: image.isNotEmpty
-                    ? Image.network(
-                        image,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.menu_book_rounded,
-                          size: 70,
-                          color: AppColors.grey500,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.menu_book_rounded,
-                        size: 70,
-                        color: AppColors.grey500,
-                      ),
+                child: BookImage(
+                  url: _book.imageUrl,
+                  fallback: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 70,
+                    color: AppColors.grey500,
+                  ),
+                ),
               ),
             ),
 
@@ -102,7 +80,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        title,
+                        _book.title,
                         style: Theme.of(context).textTheme.headlineMedium
                             ?.copyWith(
                               fontWeight: FontWeight.w700,
@@ -117,14 +95,6 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                       ),
                     ],
                   ),
-                ),
-                FavoriteButton(
-                  isFavorite: isFavorite,
-                  onTap: () {
-                    setState(() {
-                      isFavorite = !isFavorite;
-                    });
-                  },
                 ),
               ],
             ),
@@ -174,34 +144,32 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
 
             const SizedBox(height: 24),
 
-            Text(
-              'Book Information',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.grey900,
-              ),
+            _infoRow(
+              'Rental Fee',
+              '\$${(_book.price ?? 0).toStringAsFixed(2)}',
             ),
-
-            const SizedBox(height: 14),
-
-            _infoRow('Category', book['category']?.toString() ?? 'General'),
-            _infoRow('Pages', book['pages']?.toString() ?? '320'),
-            _infoRow('Language', book['language']?.toString() ?? 'English'),
-            _infoRow('Availability', book['status']?.toString() ?? 'Available'),
-
-            const SizedBox(height: 28),
-
+            const SizedBox(height: 18),
             CustomButton(
-              text: 'Borrow Book',
+              text: _cart.containsBook(_book.id)
+                  ? 'Added to Cart'
+                  : 'Borrow Book',
               onPressed: () {
+                _cart.addBook(_book);
                 Get.snackbar(
-                  'Borrow Book',
-                  'Borrowing functionality will be connected later.',
+                  'Added',
+                  '${_book.title} added to your borrowing cart',
                   snackPosition: SnackPosition.BOTTOM,
                 );
               },
             ),
-
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => Get.toNamed(AppRoutes.myBorrowings),
+                child: const Text('Borrowing List'),
+              ),
+            ),
             const SizedBox(height: 20),
           ],
         ),

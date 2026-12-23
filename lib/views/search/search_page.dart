@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../controllers/book_search_controller.dart';
+import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../models/book.dart';
+import '../../widgets/async_content.dart';
 import '../../widgets/custom_search_bar.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../../widgets/book_card.dart';
@@ -18,57 +22,13 @@ class _SearchPageState extends State<SearchPage> {
 
   String _searchQuery = '';
 
-  final List<Map<String, String>> _books = [
-    {
-      'title': 'The Da Vinci Code',
-      'author': 'Dan Brown',
-      'image':
-          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
-    },
-    {
-      'title': 'Carrie Fisher',
-      'author': 'Carrie Fisher',
-      'image':
-          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
-    },
-    {
-      'title': 'The Good Sister',
-      'author': 'Drusilla Campbell',
-      'image':
-          'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500',
-    },
-    {
-      'title': 'The Waiting',
-      'author': 'Michael Connelly',
-      'image':
-          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
-    },
-    {
-      'title': 'Atomic Habits',
-      'author': 'James Clear',
-      'image':
-          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
-    },
-    {
-      'title': 'The Power of Now',
-      'author': 'Eckhart Tolle',
-      'image':
-          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
-    },
-  ];
+  final BookSearchController _catalog = Get.find();
 
-  List<Map<String, String>> get _filteredBooks {
-    if (_searchQuery.trim().isEmpty) {
-      return [];
-    }
+  List<Book> get _filteredBooks {
+    final query = _searchQuery.toLowerCase().trim();
+    if (query.isEmpty) return const [];
 
-    return _books.where((book) {
-      final title = book['title']!.toLowerCase();
-      final author = book['author']!.toLowerCase();
-      final query = _searchQuery.toLowerCase().trim();
-
-      return title.contains(query) || author.contains(query);
-    }).toList();
+    return _catalog.books.where((book) => book.matches(query)).toList();
   }
 
   void _onSearchChanged(String value) {
@@ -85,8 +45,8 @@ class _SearchPageState extends State<SearchPage> {
     });
   }
 
-  void _openBookDetails(Map<String, String> book) {
-    Get.toNamed('/book-details', arguments: book);
+  void _openBookDetails(Book book) {
+    Get.toNamed(AppRoutes.bookDetails, arguments: book);
   }
 
   @override
@@ -97,8 +57,6 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final results = _filteredBooks;
-
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
@@ -155,14 +113,19 @@ class _SearchPageState extends State<SearchPage> {
             const SizedBox(height: 20),
 
             // Search Results / Empty State
-            Expanded(child: _buildSearchContent(results)),
+            Expanded(
+              child: AsyncContent(
+                controller: _catalog,
+                builder: (_) => _buildSearchContent(_filteredBooks),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSearchContent(List<Map<String, String>> results) {
+  Widget _buildSearchContent(List<Book> results) {
     // Initial state: no search entered
     if (_searchQuery.trim().isEmpty) {
       return const SizedBox.expand();
@@ -196,9 +159,9 @@ class _SearchPageState extends State<SearchPage> {
         final book = results[index];
 
         return BookCard(
-          title: book['title']!,
-          subtitle: book['author']!,
-          imageUrl: book['image']!,
+          title: book.title,
+          subtitle: book.author,
+          imageUrl: book.imageUrl,
           onTap: () => _openBookDetails(book),
         );
       },

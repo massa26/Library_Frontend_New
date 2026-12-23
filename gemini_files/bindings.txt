@@ -1,0 +1,65 @@
+
+
+=== lib/bindings/app_binding.dart ===
+import 'package:get/get.dart';
+
+import '../controllers/cart_controller.dart';
+import '../controllers/checkout_controller.dart';
+import '../services/library_service.dart';
+
+/// Services and state that live as long as the app.
+class AppBinding extends Bindings {
+  @override
+  void dependencies() {
+    final service = Get.put<LibraryService>(
+      MockLibraryService(),
+      permanent: true,
+    );
+    Get.put(CartController(service), permanent: true);
+    Get.put(CheckoutController(service), permanent: true);
+  }
+}
+
+
+=== lib/bindings/home_binding.dart ===
+import 'package:get/get.dart';
+
+import '../controllers/home_controller.dart';
+
+class HomeBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(() => HomeController(Get.find()));
+  }
+}
+
+
+=== lib/bindings/page_bindings.dart ===
+import 'package:get/get.dart';
+
+import '../controllers/book_search_controller.dart';
+import '../controllers/categories_controller.dart';
+import '../controllers/checkout_controller.dart';
+
+class CategoriesBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(() => CategoriesController(Get.find()));
+  }
+}
+
+class SearchBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(() => BookSearchController(Get.find()));
+  }
+}
+
+class CheckoutBinding extends Bindings {
+  @override
+  void dependencies() {
+    if (!Get.isRegistered<CheckoutController>()) {
+      Get.lazyPut(() => CheckoutController(Get.find()));
+    }
+  }
+}

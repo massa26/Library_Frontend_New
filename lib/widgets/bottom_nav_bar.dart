@@ -1,23 +1,19 @@
-// lib/core/widgets/bottom_nav_bar.dart
 import 'package:flutter/material.dart';
 
+import '../core/routes/app_navigation.dart';
 import '../core/theme/app_colors.dart';
 
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
-  final ValueChanged<int> onTap;
 
-  const BottomNavBar({
-    super.key,
-    required this.currentIndex,
-    required this.onTap,
-  });
+  const BottomNavBar({super.key, required this.currentIndex});
 
   @override
   Widget build(BuildContext context) {
     return BottomNavigationBar(
       currentIndex: currentIndex,
-      onTap: onTap,
+      onTap: (index) =>
+          AppNavigation.switchTab(from: currentIndex, to: index),
       type: BottomNavigationBarType.fixed,
       backgroundColor: AppColors.white,
       selectedItemColor: AppColors.primary,

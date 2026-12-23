@@ -2,72 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/routes/app_routes.dart';
+import '../../controllers/cart_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/cart_item.dart';
+import '../../widgets/async_content.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../../widgets/custom_button.dart';
 
-class CartPage extends StatefulWidget {
+class CartPage extends GetView<CartController> {
   const CartPage({super.key});
 
-  @override
-  State<CartPage> createState() => _CartPageState();
-}
-
-class _CartItem {
-  const _CartItem({
-    required this.title,
-    required this.price,
-    required this.returnDate,
-  });
-
-  final String title;
-  final double price;
-  final String returnDate;
-}
-
-class _CartPageState extends State<CartPage> {
-  final List<_CartItem> _cartItems = [
-    const _CartItem(
-      title: 'Carrie Fisher',
-      price: 19.99,
-      returnDate: 'Dec 15, 2026',
-    ),
-    const _CartItem(
-      title: 'The Da Vinci Code',
-      price: 39.99,
-      returnDate: 'Dec 18, 2026',
-    ),
-  ];
-
-  double get _totalPayment {
-    return _cartItems.fold(0, (total, item) => total + item.price);
-  }
-
-  void _removeItem(int index) {
-    setState(() {
-      _cartItems.removeAt(index);
-    });
-  }
-
-  void _onNavTap(int index) {
-    switch (index) {
-      case 0:
-        Get.offNamed(AppRoutes.home);
-        break;
-      case 1:
-        Get.offNamed(AppRoutes.categories);
-        break;
-      case 2:
-        Get.offNamed(AppRoutes.favorites);
-        break;
-      case 3:
-        break;
-      case 4:
-        Get.offNamed(AppRoutes.profile);
-        break;
-    }
-  }
+  CartController get _cart => controller;
 
   @override
   Widget build(BuildContext context) {
@@ -78,14 +25,17 @@ class _CartPageState extends State<CartPage> {
           children: [
             _buildHeader(context),
             Expanded(
-              child: _cartItems.isEmpty
-                  ? _buildEmptyCart()
-                  : _buildFilledCart(context),
+              child: AsyncContent(
+                controller: _cart,
+                builder: (context) => _cart.items.isEmpty
+                    ? _buildEmptyCart()
+                    : _buildFilledCart(context),
+              ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavBar(currentIndex: 3, onTap: _onNavTap),
+      bottomNavigationBar: const BottomNavBar(currentIndex: 3),
     );
   }
 
@@ -119,7 +69,7 @@ class _CartPageState extends State<CartPage> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Column(
         children: [
-          _buildCartItems(),
+          _buildCartItems(context),
           const SizedBox(height: 16),
           const Divider(color: AppColors.grey200, height: 1),
           const SizedBox(height: 18),
@@ -138,27 +88,26 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
-  Widget _buildCartItems() {
+  Widget _buildCartItems(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.grey200),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: _cartItems.length,
-        separatorBuilder: (_, __) =>
-            const Divider(height: 12, color: AppColors.grey200),
-        itemBuilder: (context, index) {
-          return _buildCartItem(context, _cartItems[index], index);
-        },
+      child: Column(
+        children: [
+          for (final (index, item) in _cart.items.indexed) ...[
+            if (index > 0)
+              const Divider(height: 12, color: AppColors.grey200),
+            _buildCartItem(context, item),
+          ],
+        ],
       ),
     );
   }
 
-  Widget _buildCartItem(BuildContext context, _CartItem item, int index) {
+  Widget _buildCartItem(BuildContext context, CartItem item) {
     final textTheme = Theme.of(context).textTheme;
 
     return Column(
@@ -175,7 +124,7 @@ class _CartPageState extends State<CartPage> {
               ),
             ),
             Text(
-              '\$${item.price.toStringAsFixed(2)}',
+              formatPrice(item.price),
               style: textTheme.bodyMedium?.copyWith(
                 color: AppColors.grey900,
                 fontWeight: FontWeight.w700,
@@ -183,7 +132,7 @@ class _CartPageState extends State<CartPage> {
             ),
             const SizedBox(width: 14),
             IconButton(
-              onPressed: () => _removeItem(index),
+              onPressed: () => _cart.remove(item),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
               icon: const Icon(
@@ -195,40 +144,52 @@ class _CartPageState extends State<CartPage> {
           ],
         ),
         const SizedBox(height: 10),
-        _buildReturnDate(context, item.returnDate),
+        _buildReturnDate(context, item),
       ],
     );
   }
 
-  Widget _buildReturnDate(BuildContext context, String returnDate) {
-    return Container(
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.grey200),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.calendar_today_outlined,
-            size: 13,
-            color: AppColors.grey500,
-          ),
+  Widget _buildReturnDate(BuildContext context, CartItem item) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(7),
+      onTap: () async {
+        final initial = item.returnDate.isBefore(DateTime.now())
+            ? DateTime.now().add(const Duration(days: 1))
+            : item.returnDate;
+        final selected = await showDatePicker(
+          context: context,
+          initialDate: initial,
+          firstDate: DateTime.now(),
+          lastDate: DateTime.now().add(const Duration(days: 90)),
+        );
+        if (selected != null) {
+          final index = _cart.items.indexWhere((value) => value.id == item.id);
+          if (index >= 0) {
+            _cart.items[index] = CartItem(
+              id: item.id,
+              title: item.title,
+              price: item.price,
+              returnDate: selected,
+            );
+          }
+        }
+      },
+      child: Container(
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.grey200),
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Row(children: [
+          const Icon(Icons.calendar_today_outlined, size: 13, color: AppColors.grey500),
           const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              'Return Date: $returnDate',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.grey600),
-            ),
-          ),
-          const Icon(
-            Icons.keyboard_arrow_down,
-            size: 17,
-            color: AppColors.grey500,
-          ),
-        ],
+          Expanded(child: Text(
+            'Return Date: ${formatDate(item.returnDate)}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey600),
+          )),
+          const Icon(Icons.keyboard_arrow_down, size: 17, color: AppColors.grey500),
+        ]),
       ),
     );
   }
@@ -241,7 +202,7 @@ class _CartPageState extends State<CartPage> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text('Total Payment', style: totalStyle),
-        Text('\$${_totalPayment.toStringAsFixed(2)}', style: totalStyle),
+        Text(formatPrice(_cart.total), style: totalStyle),
       ],
     );
   }
