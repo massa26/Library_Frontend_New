@@ -1,22 +1,28 @@
-// lib/core/routes/app_pages.dart
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-
-import 'app_routes.dart';
 import 'package:frontend/bindings/auth_binding.dart';
 import 'package:frontend/bindings/borrowings_binding.dart';
+import 'package:frontend/bindings/home_binding.dart';
+import 'package:frontend/bindings/page_bindings.dart';
 import 'package:frontend/bindings/profile_binding.dart';
+import 'package:frontend/core/routes/app_routes.dart';
+import 'package:frontend/views/alerts/alerts_page.dart';
 import 'package:frontend/views/auth/congratulation_view.dart';
 import 'package:frontend/views/auth/sign_in_view.dart';
 import 'package:frontend/views/auth/sign_up_view.dart';
 import 'package:frontend/views/auth/splash_view.dart';
+import 'package:frontend/views/authors/authors_pages.dart';
+import 'package:frontend/views/book_details/book_details_page.dart';
 import 'package:frontend/views/borrowings/my_borrowings_view.dart';
 import 'package:frontend/views/borrowings/order_details_view.dart';
+import 'package:frontend/views/cart/cart_page.dart';
+import 'package:frontend/views/categories/categories_page.dart';
+import 'package:frontend/views/confirm_order/confirm_order_page.dart';
+import 'package:frontend/views/home/home_page.dart';
 import 'package:frontend/views/profile/address_view.dart';
 import 'package:frontend/views/profile/favorites_view.dart';
 import 'package:frontend/views/profile/my_account_view.dart';
 import 'package:frontend/views/profile/profile_view.dart';
-
+import 'package:frontend/views/search/search_page.dart';
+import 'package:get/get.dart';
 
 class AppPages {
   AppPages._();
@@ -24,14 +30,11 @@ class AppPages {
   static const String initial = AppRoutes.splash;
 
   static final List<GetPage> routes = [
-// 1. Onboarding / Splash
     GetPage(
       name: AppRoutes.splash,
       page: () => const SplashView(),
       binding: SplashBinding(),
     ),
-
-    // 2. Authentication (Sign Up & Sign In)
     GetPage(
       name: AppRoutes.signUp,
       page: () => const SignUpView(),
@@ -47,49 +50,42 @@ class AppPages {
       page: () => const CongratulationView(),
       binding: CongratulationBinding(),
     ),
-    // 3. Main Navigation & Home
-    GetPage(
-      name: AppRoutes.mainLayout,
-      page: () => const _PlaceholderPage(title: 'Main Layout'),
-    ),
     GetPage(
       name: AppRoutes.home,
-      page: () => const _PlaceholderPage(title: 'Home'),
+      page: () => const HomePage(),
+      binding: HomeBinding(),
     ),
-    GetPage(
-      name: AppRoutes.bookDetails,
-      page: () => const _PlaceholderPage(title: 'Book Details'),
-    ),
+    GetPage(name: AppRoutes.bookDetails, page: () => const BookDetailsPage()),
     GetPage(
       name: AppRoutes.authors,
-      page: () => const _PlaceholderPage(title: 'Authors'),
+      page: () => const AuthorsPage(),
+      binding: AuthorsBinding(),
     ),
     GetPage(
       name: AppRoutes.authorDetails,
-      page: () => const _PlaceholderPage(title: 'Author Details'),
+      page: () => const AuthorDetailsPage(),
+      binding: AuthorsBinding(),
     ),
-
-    // 4. Categories, Search & Notifications
     GetPage(
       name: AppRoutes.categories,
-      page: () => const _PlaceholderPage(title: 'Categories'),
+      page: () => const CategoriesPage(),
+      binding: CategoriesBinding(),
     ),
     GetPage(
       name: AppRoutes.search,
-      page: () => const _PlaceholderPage(title: 'Search'),
+      page: () => const SearchPage(),
+      binding: SearchBinding(),
     ),
     GetPage(
       name: AppRoutes.notifications,
-      page: () => const _PlaceholderPage(title: 'Notifications'),
+      page: () => const AlertsPage(),
+      binding: BorrowingsBinding(),
     ),
-// 5. Cart & Orders
-    GetPage(
-      name: AppRoutes.cart,
-      page: () => const _PlaceholderPage(title: 'My Cart'),
-    ),
+    GetPage(name: AppRoutes.cart, page: () => const CartPage()),
     GetPage(
       name: AppRoutes.confirmOrder,
-      page: () => const _PlaceholderPage(title: 'Confirm Order'),
+      page: () => const ConfirmOrderPage(),
+      binding: CheckoutBinding(),
     ),
     GetPage(
       name: AppRoutes.myBorrowings,
@@ -101,8 +97,6 @@ class AppPages {
       page: () => const OrderDetailsView(),
       binding: OrderDetailsBinding(),
     ),
-
-    // 6. Profile & Account
     GetPage(
       name: AppRoutes.profile,
       page: () => const ProfileView(),
@@ -123,27 +117,5 @@ class AppPages {
       page: () => const FavoritesView(),
       binding: FavoritesBinding(),
     ),
-
-
   ];
-}
-
-/// شاشة مؤقتة لأي مسار لسا ما انبنت شاشته الحقيقية
-class _PlaceholderPage extends StatelessWidget {
-  final String title;
-  const _PlaceholderPage({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Text(
-          '$title\n(Coming Soon)',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18),
-        ),
-      ),
-    );
-  }
 }

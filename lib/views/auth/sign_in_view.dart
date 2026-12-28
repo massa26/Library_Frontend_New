@@ -1,4 +1,3 @@
-// lib/views/auth/sign_in_view.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:frontend/controllers/sign_in_controller.dart';
@@ -15,7 +14,7 @@ class SignInView extends GetView<SignInController> {
     return Scaffold(
       appBar: CustomAppBar(
         title: '',
-        showBack: true,
+        showBack: Navigator.of(context).canPop(),
         onBack: controller.goBack,
       ),
       body: SafeArea(
@@ -32,10 +31,9 @@ class SignInView extends GetView<SignInController> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign to your account',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.grey500,
-                      ),
+                  'Sign in to your account',
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.grey500),
                 ),
                 const SizedBox(height: 28),
                 CustomTextField(
@@ -74,6 +72,27 @@ class SignInView extends GetView<SignInController> {
                     isLoading: controller.isLoading.value,
                     onPressed: controller.login,
                   ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "Don't have an account? ",
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.grey500),
+                    ),
+                    GestureDetector(
+                      onTap: controller.goToSignUp,
+                      child: Text(
+                        'Sign Up',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

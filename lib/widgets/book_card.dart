@@ -1,7 +1,7 @@
-// lib/core/widgets/book_card.dart
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import 'book_image.dart';
 
 class BookCard extends StatelessWidget {
   final String title;
@@ -36,21 +36,14 @@ class BookCard extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 color: AppColors.grey100,
-                child: imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.menu_book_rounded,
-                          size: 40,
-                          color: AppColors.grey400,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.menu_book_rounded,
-                        size: 40,
-                        color: AppColors.grey400,
-                      ),
+                child: BookImage(
+                  url: imageUrl,
+                  fallback: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 40,
+                    color: AppColors.grey400,
+                  ),
+                ),
               ),
             ),
           ),

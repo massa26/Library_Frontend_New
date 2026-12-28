@@ -1,12 +1,10 @@
-// lib/services/profile_service.dart
 import 'package:frontend/core/constants/api_constants.dart';
 import 'package:frontend/models/address_model.dart';
-import 'package:frontend/models/book_model.dart';
+import 'package:frontend/models/book.dart';
 import 'package:frontend/models/user_model.dart';
 
 class ProfileService {
   Future<UserModel> getProfile() async {
-    // TODO: HTTP GET to ApiConstants.profile -> UserModel.fromJson(response['data'])
     throw UnimplementedError('Connect ${ApiConstants.profile} to Laravel API');
   }
 
@@ -15,12 +13,10 @@ class ProfileService {
     required String phoneNumber,
     String? avatarUrl,
   }) async {
-    // TODO: HTTP POST/PUT to ApiConstants.profile -> UserModel.fromJson(response['data'])
     throw UnimplementedError('Connect ${ApiConstants.profile} to Laravel API');
   }
 
   Future<AddressModel> getAddress() async {
-    // TODO: HTTP GET to ApiConstants.addresses -> AddressModel.fromJson(response['data'])
     throw UnimplementedError('Connect ${ApiConstants.addresses} to Laravel API');
   }
 
@@ -29,22 +25,22 @@ class ProfileService {
     required String fullAddress,
     required String label,
   }) async {
-    // TODO: HTTP POST/PUT to ApiConstants.addresses -> AddressModel.fromJson(response['data'])
     throw UnimplementedError('Connect ${ApiConstants.addresses} to Laravel API');
   }
 
-  Future<List<BookModel>> getFavorites() async {
-    // TODO: HTTP GET to ApiConstants.favorites -> List<BookModel>
+  Future<List<Book>> getFavorites() async {
     throw UnimplementedError('Connect ${ApiConstants.favorites} to Laravel API');
   }
 
-  Future<void> removeFavorite(int bookId) async {
-    // TODO: HTTP DELETE to '${ApiConstants.favorites}/$bookId'
+  Future<void> addFavorite(Book book) async {
+    throw UnimplementedError('Connect ${ApiConstants.favorites} to Laravel API');
+  }
+
+  Future<void> removeFavorite(String bookId) async {
     throw UnimplementedError('Connect ${ApiConstants.favorites} to Laravel API');
   }
 
   Future<void> logout() async {
-    // TODO: HTTP POST to ApiConstants.logout
     throw UnimplementedError('Connect ${ApiConstants.logout} to Laravel API');
   }
 }

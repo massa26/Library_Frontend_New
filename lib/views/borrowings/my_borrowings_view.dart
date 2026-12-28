@@ -1,12 +1,11 @@
-// lib/views/borrowings/my_borrowings_view.dart
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:frontend/controllers/borrowings_controller.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/views/borrowings/widgets/borrowing_order_tile.dart';
 import 'package:frontend/widgets/custom_app_bar.dart';
 import 'package:frontend/widgets/empty_state_widget.dart';
 import 'package:frontend/widgets/loading_widget.dart';
+import 'package:get/get.dart';
 
 class MyBorrowingsView extends GetView<BorrowingsController> {
   const MyBorrowingsView({super.key});
@@ -43,7 +42,7 @@ class MyBorrowingsView extends GetView<BorrowingsController> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: controller.orders.length,
-              separatorBuilder: (_, __) =>
+              separatorBuilder: (_, _) =>
                   const Divider(height: 1, color: AppColors.grey200),
               itemBuilder: (context, index) {
                 final order = controller.orders[index];

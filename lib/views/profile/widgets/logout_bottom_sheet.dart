@@ -32,17 +32,16 @@ class LogoutBottomSheet extends GetView<ProfileController> {
             Text(
               'Logout',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.grey900,
-                  ),
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.grey900,
+              ),
             ),
             const SizedBox(height: 12),
             Text(
               'Are you sure you want to log out',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppColors.grey800,
-                  ),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: AppColors.grey800),
             ),
             const SizedBox(height: 28),
             Obx(

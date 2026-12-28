@@ -59,7 +59,12 @@ class _OpenBookPainter extends CustomPainter {
       ..moveTo(rightStart, h * 0.14)
       ..quadraticBezierTo(rightStart + halfW * 0.5, 0, w, h * 0.14)
       ..lineTo(w, h * 0.94)
-      ..quadraticBezierTo(rightStart + halfW * 0.5, h * 0.80, rightStart, h * 0.94)
+      ..quadraticBezierTo(
+        rightStart + halfW * 0.5,
+        h * 0.80,
+        rightStart,
+        h * 0.94,
+      )
       ..close();
 
     canvas.drawPath(leftPage, fillPaint);

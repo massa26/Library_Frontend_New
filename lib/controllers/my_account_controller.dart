@@ -1,10 +1,10 @@
-// lib/controllers/my_account_controller.dart
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:frontend/controllers/profile_controller.dart';
 import 'package:frontend/core/theme/app_colors.dart';
+import 'package:frontend/core/utils/validators.dart';
 import 'package:frontend/models/user_model.dart';
 import 'package:frontend/services/profile_service.dart';
+import 'package:get/get.dart';
 
 class MyAccountController extends GetxController {
   final ProfileService _profileService;
@@ -24,8 +24,8 @@ class MyAccountController extends GetxController {
     final UserModel? initialUser = Get.arguments is UserModel
         ? Get.arguments as UserModel
         : (Get.isRegistered<ProfileController>()
-            ? Get.find<ProfileController>().user.value
-            : null);
+              ? Get.find<ProfileController>().user.value
+              : null);
 
     if (initialUser != null) {
       nameController.text = initialUser.name;
@@ -41,19 +41,9 @@ class MyAccountController extends GetxController {
     }
   }
 
-  String? validateName(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Please enter your name';
-    }
-    return null;
-  }
+  String? validateName(String? value) => Validators.name(value);
 
-  String? validatePhone(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Please enter your phone number';
-    }
-    return null;
-  }
+  String? validatePhone(String? value) => Validators.phone(value);
 
   Future<void> saveChanges() async {
     if (!(formKey.currentState?.validate() ?? false)) return;

@@ -41,15 +41,25 @@ class MyAccountView extends GetView<MyAccountController> {
                               return CircleAvatar(
                                 radius: 46,
                                 backgroundColor: AppColors.primaryLight,
-                                backgroundImage:
-                                    hasAvatar ? NetworkImage(url) : null,
-                                child: !hasAvatar
-                                    ? const Icon(
+                                child: hasAvatar
+                                    ? ClipOval(
+                                        child: Image.network(
+                                          url,
+                                          width: 92,
+                                          height: 92,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            Icons.person_rounded,
+                                            size: 46,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      )
+                                    : const Icon(
                                         Icons.person_rounded,
                                         size: 46,
                                         color: AppColors.primary,
-                                      )
-                                    : null,
+                                      ),
                               );
                             }),
                           ),
@@ -60,11 +70,11 @@ class MyAccountView extends GetView<MyAccountController> {
                         onPressed: () => _showChangePictureSheet(context),
                         child: Text(
                           'Change Picture',
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -135,8 +145,10 @@ class MyAccountView extends GetView<MyAccountController> {
                 contentPadding: EdgeInsets.zero,
                 leading: const CircleAvatar(
                   backgroundColor: AppColors.primary50,
-                  child: Icon(Icons.photo_library_outlined,
-                      color: AppColors.primary),
+                  child: Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.primary,
+                  ),
                 ),
                 title: const Text('Select Sample Photo'),
                 onTap: () => controller.selectAvatarUrl(

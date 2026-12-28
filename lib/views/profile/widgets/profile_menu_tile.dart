@@ -30,20 +30,16 @@ class ProfileMenuTile extends StatelessWidget {
                 color: AppColors.primary50,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: AppColors.primary,
-                size: 22,
-              ),
+              child: Icon(icon, color: AppColors.primary, size: 22),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.grey900,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: AppColors.grey900,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             const Icon(

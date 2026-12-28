@@ -1,13 +1,15 @@
-// lib/views/profile/favorites_view.dart
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:frontend/controllers/favorites_controller.dart';
 import 'package:frontend/core/theme/app_colors.dart';
-import 'package:frontend/models/book_model.dart';
+import 'package:frontend/core/utils/formatters.dart';
+import 'package:frontend/models/book.dart';
+import 'package:frontend/widgets/book_image.dart';
+import 'package:frontend/widgets/bottom_nav_bar.dart';
 import 'package:frontend/widgets/custom_app_bar.dart';
 import 'package:frontend/widgets/empty_state_widget.dart';
 import 'package:frontend/widgets/favorite_button.dart';
 import 'package:frontend/widgets/loading_widget.dart';
+import 'package:get/get.dart';
 
 class FavoritesView extends GetView<FavoritesController> {
   const FavoritesView({super.key});
@@ -15,7 +17,7 @@ class FavoritesView extends GetView<FavoritesController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Your Favorites'),
+      appBar: const CustomAppBar(title: 'Your Favorites', showBack: false),
       body: Obx(() {
         if (controller.isLoading.value) {
           return const LoadingWidget();
@@ -34,10 +36,10 @@ class FavoritesView extends GetView<FavoritesController> {
         return ListView.separated(
           padding: const EdgeInsets.symmetric(vertical: 8),
           itemCount: controller.favorites.length,
-          separatorBuilder: (_, __) =>
+          separatorBuilder: (_, _) =>
               const Divider(height: 1, color: AppColors.grey200),
           itemBuilder: (context, index) {
-            final BookModel book = controller.favorites[index];
+            final Book book = controller.favorites[index];
             return InkWell(
               onTap: () => controller.openBookDetails(book),
               child: Padding(
@@ -53,19 +55,13 @@ class FavoritesView extends GetView<FavoritesController> {
                         width: 56,
                         height: 56,
                         color: AppColors.grey100,
-                        child: book.coverUrl.isNotEmpty
-                            ? Image.network(
-                                book.coverUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.menu_book_rounded,
-                                  color: AppColors.grey400,
-                                ),
-                              )
-                            : const Icon(
-                                Icons.menu_book_rounded,
-                                color: AppColors.grey400,
-                              ),
+                        child: BookImage(
+                          url: book.imageUrl,
+                          fallback: const Icon(
+                            Icons.menu_book_rounded,
+                            color: AppColors.grey400,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -77,9 +73,7 @@ class FavoritesView extends GetView<FavoritesController> {
                             book.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
+                            style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.grey900,
@@ -87,10 +81,8 @@ class FavoritesView extends GetView<FavoritesController> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '\$${book.price.toStringAsFixed(2)}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
+                            formatPrice(book.price ?? 0),
+                            style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w600,
@@ -111,6 +103,7 @@ class FavoritesView extends GetView<FavoritesController> {
           },
         );
       }),
+      bottomNavigationBar: const BottomNavBar(currentIndex: 2),
     );
   }
 }

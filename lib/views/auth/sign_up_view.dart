@@ -1,11 +1,10 @@
-// lib/views/auth/sign_up_view.dart
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:frontend/controllers/sign_up_controller.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/widgets/custom_app_bar.dart';
 import 'package:frontend/widgets/custom_button.dart';
 import 'package:frontend/widgets/custom_text_field.dart';
+import 'package:get/get.dart';
 
 class SignUpView extends GetView<SignUpController> {
   const SignUpView({super.key});
@@ -15,7 +14,7 @@ class SignUpView extends GetView<SignUpController> {
     return Scaffold(
       appBar: CustomAppBar(
         title: '',
-        showBack: true,
+        showBack: Navigator.of(context).canPop(),
         onBack: controller.goBack,
       ),
       body: SafeArea(
@@ -33,9 +32,8 @@ class SignUpView extends GetView<SignUpController> {
                 const SizedBox(height: 8),
                 Text(
                   'Create account and choose your favorite books',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.grey500,
-                      ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.grey500),
                 ),
                 const SizedBox(height: 28),
                 CustomTextField(
@@ -90,18 +88,17 @@ class SignUpView extends GetView<SignUpController> {
                   children: [
                     Text(
                       'Have an account? ',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppColors.grey500,
-                          ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.grey500),
                     ),
                     GestureDetector(
                       onTap: controller.goToSignIn,
                       child: Text(
                         'Sign In',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],

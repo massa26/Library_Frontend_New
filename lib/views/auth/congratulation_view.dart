@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:frontend/controllers/congratulation_controller.dart';
 import 'package:frontend/core/constants/app_assets.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/widgets/custom_button.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
 
 class CongratulationView extends GetView<CongratulationController> {
   const CongratulationView({super.key});
@@ -23,7 +23,7 @@ class CongratulationView extends GetView<CongratulationController> {
                   AppAssets.congratulation,
                   width: 170,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(
+                  errorBuilder: (_, _, _) => const Icon(
                     Icons.celebration_rounded,
                     size: 96,
                     color: AppColors.primary,
@@ -39,10 +39,8 @@ class CongratulationView extends GetView<CongratulationController> {
                 Text(
                   'Your account is complete, please enjoy the\nbest books from us.',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.grey500,
-                        height: 1.5,
-                      ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.grey500, height: 1.5),
                 ),
                 const SizedBox(height: 40),
                 CustomButton(

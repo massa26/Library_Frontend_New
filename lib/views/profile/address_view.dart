@@ -34,12 +34,8 @@ class AddressView extends GetView<AddressController> {
                         children: [
                           Text(
                             'Detail Address',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                           IconButton(
                             onPressed: () => _showEditAddressSheet(context),
@@ -112,9 +108,8 @@ class AddressView extends GetView<AddressController> {
                       const SizedBox(height: 20),
                       Text(
                         'Save Address As',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 16),
                       Wrap(
@@ -130,9 +125,7 @@ class AddressView extends GetView<AddressController> {
                             showCheckmark: false,
                             selectedColor: AppColors.primary50,
                             backgroundColor: AppColors.white,
-                            labelStyle: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
+                            labelStyle: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: isSelected
                                       ? AppColors.primary

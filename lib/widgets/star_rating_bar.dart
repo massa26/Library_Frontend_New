@@ -1,7 +1,5 @@
-// lib/core/widgets/star_rating_bar.dart
 import 'package:flutter/material.dart';
-
-import '../core/theme/app_colors.dart';
+import 'package:frontend/core/theme/app_colors.dart';
 
 class StarRatingBar extends StatelessWidget {
   final double rating;
@@ -22,7 +20,7 @@ class StarRatingBar extends StatelessWidget {
             child: Icon(
               Icons.star_rounded,
               size: starSize,
-              color: index < filledStars ? AppColors.yellow : AppColors.grey900,
+              color: index < filledStars ? AppColors.yellow : AppColors.grey300,
             ),
           );
         }),

@@ -1,13 +1,15 @@
-// lib/controllers/auth/sign_in_controller.dart
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:frontend/controllers/cart_controller.dart';
+import 'package:frontend/controllers/favorites_controller.dart';
 import 'package:frontend/core/routes/app_routes.dart';
 import 'package:frontend/core/theme/app_colors.dart';
-import 'package:frontend/models/user_model.dart';
+import 'package:frontend/core/utils/validators.dart';
 import 'package:frontend/services/auth_service.dart';
+import 'package:get/get.dart';
 
 class SignInController extends GetxController {
-final AuthService _authService;
+  final AuthService _authService;
+
   SignInController(this._authService);
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
@@ -16,43 +18,31 @@ final AuthService _authService;
 
   final RxBool isPasswordHidden = true.obs;
   final RxBool isLoading = false.obs;
-  final Rxn<UserModel> loggedInUser = Rxn<UserModel>();
 
   void togglePasswordVisibility() {
     isPasswordHidden.value = !isPasswordHidden.value;
   }
 
-  String? validatePhone(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Please enter your phone number';
-    }
-    if (value.trim().length < 8) {
-      return 'Please enter a valid phone number';
-    }
-    return null;
-  }
+  String? validatePhone(String? value) => Validators.phone(value);
 
-  String? validatePassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Please enter your password';
-    }
-    if (value.length < 6) {
-      return 'Password must be at least 6 characters';
-    }
-    return null;
-  }
+  String? validatePassword(String? value) => Validators.password(value);
 
   Future<void> login() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
 
     try {
       isLoading.value = true;
-      final AuthResponseModel response = await _authService.login(
+      await _authService.login(
         phoneNumber: phoneController.text,
         password: passwordController.text,
       );
-      loggedInUser.value = response.user;
-      Get.offAllNamed(AppRoutes.congratulation);
+      if (Get.isRegistered<CartController>()) {
+        Get.find<CartController>().load();
+      }
+      if (Get.isRegistered<FavoritesController>()) {
+        Get.find<FavoritesController>().fetchFavorites();
+      }
+      Get.offAllNamed(AppRoutes.home);
     } catch (e) {
       Get.snackbar(
         'Login Failed',
@@ -67,8 +57,18 @@ final AuthService _authService;
     }
   }
 
+  void goToSignUp() {
+    if (Get.key.currentState?.canPop() ?? false) {
+      Get.back();
+    } else {
+      Get.offAllNamed(AppRoutes.signUp);
+    }
+  }
+
   void goBack() {
-    Get.back();
+    if (Get.key.currentState?.canPop() ?? false) {
+      Get.back();
+    }
   }
 
   @override

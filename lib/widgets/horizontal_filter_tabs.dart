@@ -1,18 +1,18 @@
-// lib/core/widgets/horizontal_filter_tabs.dart
 import 'package:flutter/material.dart';
-
-import '../core/theme/app_colors.dart';
+import 'package:frontend/core/theme/app_colors.dart';
 
 class HorizontalFilterTabs extends StatelessWidget {
   final List<String> tabs;
   final int selectedIndex;
   final ValueChanged<int> onTabSelected;
+  final EdgeInsetsGeometry? padding;
 
   const HorizontalFilterTabs({
     super.key,
     required this.tabs,
     required this.selectedIndex,
     required this.onTabSelected,
+    this.padding,
   });
 
   @override
@@ -20,9 +20,10 @@ class HorizontalFilterTabs extends StatelessWidget {
     return SizedBox(
       height: 36,
       child: ListView.separated(
+        padding: padding,
         scrollDirection: Axis.horizontal,
         itemCount: tabs.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 24),
+        separatorBuilder: (_, _) => const SizedBox(width: 24),
         itemBuilder: (context, index) {
           final bool isSelected = index == selectedIndex;
           return GestureDetector(

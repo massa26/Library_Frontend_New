@@ -1,11 +1,13 @@
-// lib/controllers/profile_controller.dart
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:frontend/controllers/cart_controller.dart';
+import 'package:frontend/controllers/favorites_controller.dart';
+import 'package:frontend/core/routes/app_navigation.dart';
 import 'package:frontend/core/routes/app_routes.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/models/user_model.dart';
 import 'package:frontend/services/profile_service.dart';
 import 'package:frontend/views/profile/widgets/logout_bottom_sheet.dart';
+import 'package:get/get.dart';
 
 class ProfileController extends GetxController {
   final ProfileService _profileService;
@@ -52,7 +54,7 @@ class ProfileController extends GetxController {
   }
 
   void goToFavorites() {
-    Get.toNamed(AppRoutes.favorites);
+    AppNavigation.switchTab(from: 4, to: 2);
   }
 
   void goToMyBorrowings() {
@@ -76,6 +78,12 @@ class ProfileController extends GetxController {
       await _profileService.logout();
       if (Get.isBottomSheetOpen ?? false) {
         Get.back();
+      }
+      if (Get.isRegistered<CartController>()) {
+        Get.find<CartController>().clear();
+      }
+      if (Get.isRegistered<FavoritesController>()) {
+        Get.find<FavoritesController>().clearLocal();
       }
       Get.offAllNamed(AppRoutes.signIn);
     } catch (e) {

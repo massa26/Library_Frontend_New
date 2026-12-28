@@ -1,7 +1,7 @@
-// lib/views/borrowings/widgets/borrowing_order_tile.dart
 import 'package:flutter/material.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/models/order_model.dart';
+import 'package:frontend/widgets/book_image.dart';
 
 class BorrowingOrderTile extends StatelessWidget {
   final OrderModel order;
@@ -27,19 +27,13 @@ class BorrowingOrderTile extends StatelessWidget {
                 width: 54,
                 height: 54,
                 color: AppColors.grey100,
-                child: order.coverUrl.isNotEmpty
-                    ? Image.network(
-                        order.coverUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.menu_book_rounded,
-                          color: AppColors.grey400,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.menu_book_rounded,
-                        color: AppColors.grey400,
-                      ),
+                child: BookImage(
+                  url: order.coverUrl,
+                  fallback: const Icon(
+                    Icons.menu_book_rounded,
+                    color: AppColors.grey400,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -50,17 +44,17 @@ class BorrowingOrderTile extends StatelessWidget {
                   Text(
                     'Order ${order.orderNumber}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.grey900,
-                        ),
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.grey900,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '${order.booksCount} Books  •  ${order.status}  •  ${order.paymentStatus}',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),

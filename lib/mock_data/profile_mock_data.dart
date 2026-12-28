@@ -1,61 +1,89 @@
-// lib/mock_data/profile_mock_data.dart
+import 'package:frontend/core/utils/formatters.dart';
+import 'package:frontend/mock_data/library_mock_data.dart';
 import 'package:frontend/models/address_model.dart';
-import 'package:frontend/models/book_model.dart';
+import 'package:frontend/models/book.dart';
 import 'package:frontend/models/order_model.dart';
 import 'package:frontend/models/user_model.dart';
 import 'package:frontend/services/order_service.dart';
 import 'package:frontend/services/profile_service.dart';
 
 class MockProfileService extends ProfileService {
-  static Map<String, dynamic> _userJson = {
-    'id': 1,
-    'name': 'John Doe',
-    'phone_number': '(+1) 234 567 890',
-    'avatar_url': null,
-  };
+  static UserModel _user = const UserModel(
+    id: 1,
+    name: 'John Doe',
+    phoneNumber: '(+1) 234 567 890',
+    avatarUrl: null,
+  );
 
-  static Map<String, dynamic> _addressJson = {
-    'id': 1,
-    'street_title': 'Utama Street No.20',
-    'full_address': 'state Street No.15, New York 10001, United States',
-    'label': 'Home',
-  };
+  static String get currentUserName => _user.name;
 
-  static final _favoritesJson = [
-    {
-      'id': 1,
-      'title': 'In in amet ultrices sit.',
-      'cover_url': 'https://covers.openlibrary.org/b/id/8231856-M.jpg',
-      'price': 19.99,
-      'is_favorite': true,
-    },
-    {
-      'id': 2,
-      'title': 'Bibendum facilisis.',
-      'cover_url': 'https://covers.openlibrary.org/b/id/10521270-M.jpg',
-      'price': 27.12,
-      'is_favorite': true,
-    },
-    {
-      'id': 3,
-      'title': 'Nulla et diam cras.',
-      'cover_url': 'https://covers.openlibrary.org/b/id/12547191-M.jpg',
-      'price': 13.52,
-      'is_favorite': true,
-    },
-    {
-      'id': 4,
-      'title': 'Risus malesuada in.',
-      'cover_url': 'https://covers.openlibrary.org/b/id/10909258-M.jpg',
-      'price': 31.00,
-      'is_favorite': true,
-    },
+  static void setCurrentUser({String? name, required String phoneNumber}) {
+    _user = _user.copyWith(
+      name: (name != null && name.trim().isNotEmpty) ? name.trim() : _user.name,
+      phoneNumber: phoneNumber.trim(),
+    );
+  }
+
+  static AddressModel _address = const AddressModel(
+    id: 1,
+    streetTitle: 'Utama Street No.20',
+    fullAddress: 'State Street No.15, New York 10001, United States',
+    label: 'Home',
+  );
+
+  static final List<Book> _favorites = [
+    const Book(
+      id: 'da-vinci-code',
+      title: 'The Da Vinci Code',
+      author: 'Dan Brown',
+      category: 'Novels',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      description: 'A fast-paced mystery woven through art, history, and hidden symbols.',
+      price: 19.99,
+      rating: 4.7,
+    ),
+    const Book(
+      id: 'atomic-habits',
+      title: 'Atomic Habits',
+      author: 'James Clear',
+      category: 'Self Love',
+      imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      description:
+          'An easy and proven way to build good habits and break bad ones.',
+      price: 19.99,
+      rating: 4.9,
+    ),
+    const Book(
+      id: 'alchemist',
+      title: 'The Alchemist',
+      author: 'Paulo Coelho',
+      category: 'Novels',
+      imageUrl:
+          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
+      description:
+          'A fable about following your dreams and listening to your heart.',
+      price: 14.99,
+      rating: 4.8,
+    ),
+    const Book(
+      id: 'deep-work',
+      title: 'Deep Work',
+      author: 'Cal Newport',
+      category: 'Business',
+      imageUrl:
+          'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500',
+      description: 'Rules for focused success and meaningful productivity in a distracted world.',
+      price: 21.00,
+      rating: 4.7,
+    ),
   ];
 
   @override
   Future<UserModel> getProfile() async {
     await Future.delayed(const Duration(milliseconds: 250));
-    return UserModel.fromJson(_userJson);
+    return _user;
   }
 
   @override
@@ -65,19 +93,19 @@ class MockProfileService extends ProfileService {
     String? avatarUrl,
   }) async {
     await Future.delayed(const Duration(milliseconds: 350));
-    _userJson = {
-      ..._userJson,
-      'name': name.trim(),
-      'phone_number': phoneNumber.trim(),
-      'avatar_url': avatarUrl,
-    };
-    return UserModel.fromJson(_userJson);
+    _user = _user.copyWith(
+      name: name.trim(),
+      phoneNumber: phoneNumber.trim(),
+      avatarUrl: avatarUrl,
+      clearAvatar: avatarUrl == null,
+    );
+    return _user;
   }
 
   @override
   Future<AddressModel> getAddress() async {
     await Future.delayed(const Duration(milliseconds: 250));
-    return AddressModel.fromJson(_addressJson);
+    return _address;
   }
 
   @override
@@ -87,27 +115,33 @@ class MockProfileService extends ProfileService {
     required String label,
   }) async {
     await Future.delayed(const Duration(milliseconds: 350));
-    _addressJson = {
-      ..._addressJson,
-      'street_title': streetTitle.trim(),
-      'full_address': fullAddress.trim(),
-      'label': label,
-    };
-    return AddressModel.fromJson(_addressJson);
+    _address = _address.copyWith(
+      streetTitle: streetTitle.trim(),
+      fullAddress: fullAddress.trim(),
+      label: label,
+    );
+    return _address;
   }
 
   @override
-  Future<List<BookModel>> getFavorites() async {
+  Future<List<Book>> getFavorites() async {
     await Future.delayed(const Duration(milliseconds: 250));
-    return _favoritesJson
-        .map((e) => BookModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    return List<Book>.from(_favorites);
   }
 
   @override
-  Future<void> removeFavorite(int bookId) async {
+  Future<void> addFavorite(Book book) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    _favoritesJson.removeWhere((item) => item['id'] == bookId);
+    final exists = _favorites.any((item) => item.id == book.id);
+    if (!exists) {
+      _favorites.insert(0, book);
+    }
+  }
+
+  @override
+  Future<void> removeFavorite(String bookId) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _favorites.removeWhere((item) => item.id == bookId);
   }
 
   @override
@@ -117,90 +151,144 @@ class MockProfileService extends ProfileService {
 }
 
 class MockOrderService extends OrderService {
-  static final _ordersJson = [
-    {
-      'id': 101,
-      'order_number': '#101',
-      'cover_url': 'https://covers.openlibrary.org/b/id/8231856-M.jpg',
-      'books_count': 2,
-      'status': 'Preparing',
-      'payment_status': 'Unpaid',
-      'total_payment': 59.98,
-      'items': [
-        {
-          'id': 1,
-          'quantity': 1,
-          'book_title': 'Carrie Fisher',
-          'return_date': 'Dec 15, 2026',
-          'price': 19.99,
-        },
-        {
-          'id': 2,
-          'quantity': 1,
-          'book_title': 'The Da vinci Code',
-          'return_date': 'Dec 18, 2026',
-          'price': 39.99,
-        },
+  static int _nextOrderId = 104;
+
+  static final List<OrderModel> _orders = [
+    OrderModel(
+      id: 101,
+      orderNumber: '#101',
+      coverUrl:
+          'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
+      booksCount: 2,
+      status: 'Preparing',
+      paymentStatus: 'Unpaid',
+      totalPayment: 59.98,
+      items: [
+        OrderItemModel(
+          id: 1,
+          bookId: 'carrie-fisher',
+          quantity: 1,
+          bookTitle: 'Carrie Fisher',
+          returnDate: formatDate(DateTime.now().add(const Duration(days: 1))),
+          price: 19.99,
+        ),
+        OrderItemModel(
+          id: 2,
+          bookId: 'da-vinci-code',
+          quantity: 1,
+          bookTitle: 'The Da Vinci Code',
+          returnDate: formatDate(DateTime.now().add(const Duration(days: 3))),
+          price: 39.99,
+        ),
       ],
-    },
-    {
-      'id': 102,
-      'order_number': '#102',
-      'cover_url': 'https://covers.openlibrary.org/b/id/10521270-M.jpg',
-      'books_count': 4,
-      'status': 'Sent',
-      'payment_status': 'Paid',
-      'total_payment': 84.50,
-      'items': [
-        {
-          'id': 3,
-          'quantity': 2,
-          'book_title': 'Bibendum facilisis.',
-          'return_date': 'Dec 20, 2026',
-          'price': 54.24,
-        },
-        {
-          'id': 4,
-          'quantity': 2,
-          'book_title': 'Clean Architecture',
-          'return_date': 'Dec 22, 2026',
-          'price': 30.26,
-        },
+    ),
+    OrderModel(
+      id: 102,
+      orderNumber: '#102',
+      coverUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=500',
+      booksCount: 4,
+      status: 'Sent',
+      paymentStatus: 'Paid',
+      totalPayment: 84.50,
+      items: [
+        OrderItemModel(
+          id: 3,
+          bookId: 'atomic-habits',
+          quantity: 2,
+          bookTitle: 'Atomic Habits',
+          returnDate: formatDate(DateTime.now().add(const Duration(days: 5))),
+          price: 54.24,
+        ),
+        OrderItemModel(
+          id: 4,
+          bookId: 'deep-work',
+          quantity: 2,
+          bookTitle: 'Clean Architecture',
+          returnDate: formatDate(DateTime.now().add(const Duration(days: 7))),
+          price: 30.26,
+        ),
       ],
-    },
-    {
-      'id': 103,
-      'order_number': '#103',
-      'cover_url': 'https://covers.openlibrary.org/b/id/12547191-M.jpg',
-      'books_count': 6,
-      'status': 'Received',
-      'payment_status': 'Paid',
-      'total_payment': 112.00,
-      'items': [
-        {
-          'id': 5,
-          'quantity': 3,
-          'book_title': 'Nulla et diam cras.',
-          'return_date': 'Dec 25, 2026',
-          'price': 40.56,
-        },
-        {
-          'id': 6,
-          'quantity': 3,
-          'book_title': 'Design Patterns',
-          'return_date': 'Dec 28, 2026',
-          'price': 71.44,
-        },
+    ),
+    OrderModel(
+      id: 103,
+      orderNumber: '#103',
+      coverUrl:
+          'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500',
+      booksCount: 6,
+      status: 'Received',
+      paymentStatus: 'Paid',
+      totalPayment: 112.00,
+      items: [
+        OrderItemModel(
+          id: 5,
+          bookId: 'alchemist',
+          quantity: 3,
+          bookTitle: 'The Alchemist',
+          returnDate: formatDate(DateTime.now().add(const Duration(days: 10))),
+          price: 40.56,
+        ),
+        OrderItemModel(
+          id: 6,
+          bookId: 'new-technology',
+          quantity: 3,
+          bookTitle: 'Design Patterns',
+          returnDate: formatDate(DateTime.now().add(const Duration(days: 14))),
+          price: 71.44,
+        ),
       ],
-    },
+    ),
   ];
 
   @override
   Future<List<OrderModel>> getMyBorrowings() async {
     await Future.delayed(const Duration(milliseconds: 250));
-    return _ordersJson
-        .map((e) => OrderModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    return List<OrderModel>.from(_orders);
+  }
+
+  @override
+  Future<OrderModel> createOrder({
+    required List<OrderItemModel> items,
+    required double totalPayment,
+    required String paymentMethod,
+    required AddressModel address,
+    String coverUrl = '',
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    final int newId = _nextOrderId++;
+    final int booksCount = items.fold<int>(
+      0,
+      (sum, item) => sum + item.quantity,
+    );
+    final String paymentStatus = paymentMethod == 'Library Wallet'
+        ? 'Paid'
+        : 'Unpaid';
+
+    String resolvedCover = coverUrl;
+    if (resolvedCover.isEmpty && items.isNotEmpty) {
+      final firstTitle = items.first.bookTitle.toLowerCase();
+      for (final book in LibraryMockData.allBooks) {
+        if (book.title.toLowerCase() == firstTitle) {
+          resolvedCover = book.imageUrl;
+          break;
+        }
+      }
+    }
+
+    final newOrder = OrderModel(
+      id: newId,
+      orderNumber: '#$newId',
+      coverUrl: resolvedCover,
+      booksCount: booksCount,
+      status: 'Preparing',
+      paymentStatus: paymentStatus,
+      address: '${address.streetTitle}, ${address.fullAddress}',
+      items: items,
+      totalPayment: totalPayment,
+    );
+
+    _orders.insert(0, newOrder);
+    return newOrder;
   }
 
   @override
@@ -209,18 +297,16 @@ class MockOrderService extends OrderService {
     required String newStatus,
   }) async {
     await Future.delayed(const Duration(milliseconds: 300));
-    final int index = _ordersJson.indexWhere((o) => o['id'] == orderId);
+    final int index = _orders.indexWhere((o) => o.id == orderId);
     if (index == -1) throw Exception('Order not found');
-    _ordersJson[index] = {
-      ..._ordersJson[index],
-      'status': newStatus,
-    };
-    return OrderModel.fromJson(Map<String, dynamic>.from(_ordersJson[index]));
+    final updated = _orders[index].copyWith(status: newStatus);
+    _orders[index] = updated;
+    return updated;
   }
 
   @override
   Future<void> cancelOrder(int orderId) async {
     await Future.delayed(const Duration(milliseconds: 300));
-    _ordersJson.removeWhere((o) => o['id'] == orderId);
+    _orders.removeWhere((o) => o.id == orderId);
   }
 }

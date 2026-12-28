@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:frontend/controllers/profile_controller.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/views/profile/widgets/profile_menu_tile.dart';
+import 'package:frontend/widgets/bottom_nav_bar.dart';
 import 'package:frontend/widgets/custom_app_bar.dart';
 import 'package:frontend/widgets/loading_widget.dart';
 
@@ -13,10 +14,7 @@ class ProfileView extends GetView<ProfileController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppBar(
-        title: 'Profile',
-        showBack: false,
-      ),
+      appBar: const CustomAppBar(title: 'Profile', showBack: false),
       body: Obx(() {
         if (controller.isLoading.value && controller.user.value == null) {
           return const LoadingWidget();
@@ -40,15 +38,25 @@ class ProfileView extends GetView<ProfileController> {
                     CircleAvatar(
                       radius: 30,
                       backgroundColor: AppColors.primaryLight,
-                      backgroundImage:
-                          hasAvatar ? NetworkImage(avatarUrl) : null,
-                      child: !hasAvatar
-                          ? const Icon(
+                      child: hasAvatar
+                          ? ClipOval(
+                              child: Image.network(
+                                avatarUrl,
+                                width: 60,
+                                height: 60,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.person_rounded,
+                                  size: 32,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            )
+                          : const Icon(
                               Icons.person_rounded,
                               size: 32,
                               color: AppColors.primary,
-                            )
-                          : null,
+                            ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -59,9 +67,7 @@ class ProfileView extends GetView<ProfileController> {
                             user?.name ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
+                            style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w700,
@@ -73,12 +79,8 @@ class ProfileView extends GetView<ProfileController> {
                             user?.phoneNumber ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                  color: AppColors.grey500,
-                                ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.grey500),
                           ),
                         ],
                       ),
@@ -96,9 +98,9 @@ class ProfileView extends GetView<ProfileController> {
                       child: Text(
                         'Logout',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.red,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          color: AppColors.red,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -142,6 +144,7 @@ class ProfileView extends GetView<ProfileController> {
           ),
         );
       }),
+      bottomNavigationBar: const BottomNavBar(currentIndex: 4),
     );
   }
 }
