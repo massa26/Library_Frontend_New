@@ -16,7 +16,6 @@ class LibraryMockData {
       author: 'John Smith',
       description: 'Discover amazing stories and new adventures.',
       price: 18.50,
-      rating: 4.7,
       category: 'Novels',
     ),
     Book(
@@ -27,7 +26,6 @@ class LibraryMockData {
       author: 'Emily Rose',
       description: 'Explore a world of knowledge and imagination.',
       price: 16.99,
-      rating: 4.8,
       category: 'History',
     ),
     Book(
@@ -38,7 +36,6 @@ class LibraryMockData {
       author: 'David Miller',
       description: 'Find your next favorite book today.',
       price: 21.00,
-      rating: 4.6,
       category: 'Novels',
     ),
   ];
@@ -53,7 +50,6 @@ class LibraryMockData {
       description:
           'An easy and proven way to build good habits and break bad ones.',
       price: 19.99,
-      rating: 4.9,
       category: 'Self Love',
     ),
     Book(
@@ -64,7 +60,6 @@ class LibraryMockData {
       author: 'Morgan Housel',
       description: 'Timeless lessons on wealth, greed, and everyday financial decisions.',
       price: 22.50,
-      rating: 4.8,
       category: 'Business',
     ),
     Book(
@@ -75,7 +70,6 @@ class LibraryMockData {
       author: 'Cal Newport',
       description: 'Rules for focused success and meaningful productivity in a distracted world.',
       price: 21.00,
-      rating: 4.7,
       category: 'Business',
     ),
     Book(
@@ -87,7 +81,6 @@ class LibraryMockData {
       description:
           'A fable about following your dreams and listening to your heart.',
       price: 14.99,
-      rating: 4.8,
       category: 'Novels',
     ),
   ];
@@ -101,7 +94,6 @@ class LibraryMockData {
       author: 'Alex Michaelides',
       description: 'A gripping psychological thriller about a famous painter and her silence.',
       price: 23.00,
-      rating: 4.7,
       category: 'Novels',
     ),
     Book(
@@ -112,7 +104,6 @@ class LibraryMockData {
       author: 'Robert Kiyosaki',
       description: 'Practical perspectives on financial literacy and building independence.',
       price: 17.50,
-      rating: 4.6,
       category: 'Business',
     ),
     Book(
@@ -123,7 +114,6 @@ class LibraryMockData {
       author: 'Adam Grant',
       description: 'The power of knowing what you do not know and rethinking assumptions.',
       price: 20.00,
-      rating: 4.7,
       category: 'Business',
     ),
     Book(
@@ -134,7 +124,6 @@ class LibraryMockData {
       author: 'Eckhart Tolle',
       description: 'A practical guide to mindfulness and living fully in the present moment.',
       price: 21.50,
-      rating: 4.8,
       category: 'Self Love',
     ),
   ];
@@ -148,7 +137,6 @@ class LibraryMockData {
       author: 'Dan Brown',
       description: 'A fast-paced mystery woven through art, history, and hidden symbols.',
       price: 19.99,
-      rating: 4.7,
       category: 'Novels',
     ),
     Book(
@@ -160,7 +148,6 @@ class LibraryMockData {
       description:
           'A candid and witty memoir capturing life behind the scenes.',
       price: 27.12,
-      rating: 4.6,
       category: 'Novels',
     ),
     Book(
@@ -171,7 +158,6 @@ class LibraryMockData {
       author: 'Drusilla Campbell',
       description: 'A touching story about family bonds, loyalty, and unexpected choices.',
       price: 22.50,
-      rating: 4.5,
       category: 'Romance',
     ),
     Book(
@@ -183,7 +169,6 @@ class LibraryMockData {
       description:
           'A suspenseful detective novel driven by sharp investigation.',
       price: 27.12,
-      rating: 4.7,
       category: 'Novels',
     ),
     Book(
@@ -195,7 +180,6 @@ class LibraryMockData {
       description:
           'Reflections on self-discovery, clarity, and finding inner peace.',
       price: 18.99,
-      rating: 4.6,
       category: 'Self Love',
     ),
     Book(
@@ -206,7 +190,6 @@ class LibraryMockData {
       author: 'Eckhart Tolle',
       description: 'A practical guide to mindfulness and living fully in the present moment.',
       price: 21.50,
-      rating: 4.8,
       category: 'Self Love',
     ),
     Book(
@@ -217,7 +200,6 @@ class LibraryMockData {
       author: 'Stephen Hawking',
       description: 'An accessible journey through space, time, and the origins of the universe.',
       price: 25.00,
-      rating: 4.9,
       category: 'Science',
     ),
     Book(
@@ -228,7 +210,6 @@ class LibraryMockData {
       author: 'Emily Rose',
       description: 'Explore a world of knowledge and imagination.',
       price: 16.99,
-      rating: 4.8,
       category: 'History',
     ),
     Book(
@@ -239,7 +220,6 @@ class LibraryMockData {
       author: 'Adam Grant',
       description: 'The power of knowing what you do not know and rethinking assumptions.',
       price: 20.00,
-      rating: 4.7,
       category: 'Business',
     ),
     Book(
@@ -251,7 +231,6 @@ class LibraryMockData {
       description:
           'An overview of emerging software and modern computing innovations.',
       price: 29.99,
-      rating: 4.6,
       category: 'Technology',
     ),
   ];
@@ -286,88 +265,74 @@ class LibraryMockData {
       name: 'James Clear',
       category: 'Non-Fiction',
       bio: 'A writer focused on habits, decision-making, and continuous improvement.',
-      rating: 4.9,
     ),
     Author(
       id: 'morgan-housel',
       name: 'Morgan Housel',
       category: 'Non-Fiction',
       bio: 'Explores the psychology of money, investing, and financial behavior.',
-      rating: 4.8,
     ),
     Author(
       id: 'cal-newport',
       name: 'Cal Newport',
       category: 'Non-Fiction',
       bio: 'Computer science professor and author on focused work and productivity.',
-      rating: 4.7,
     ),
     Author(
       id: 'paulo-coelho',
       name: 'Paulo Coelho',
       category: 'Novelists',
       bio: 'Brazilian lyricist and novelist celebrated for inspiring allegorical stories.',
-      rating: 4.8,
     ),
     Author(
       id: 'dan-brown',
       name: 'Dan Brown',
       category: 'Novelists',
       bio: 'Known for fast-paced mystery and thriller novels woven with history.',
-      rating: 4.7,
     ),
     Author(
       id: 'alex-michaelides',
       name: 'Alex Michaelides',
       category: 'Novelists',
       bio: 'Bestselling author of psychological thrillers and screenplays.',
-      rating: 4.7,
     ),
     Author(
       id: 'robert-kiyosaki',
       name: 'Robert Kiyosaki',
       category: 'Non-Fiction',
       bio: 'Entrepreneur and author focused on financial education.',
-      rating: 4.6,
     ),
     Author(
       id: 'adam-grant',
       name: 'Adam Grant',
       category: 'Non-Fiction',
       bio: 'Organizational psychologist exploring motivation and rethinking ideas.',
-      rating: 4.7,
     ),
     Author(
       id: 'eckhart-tolle',
       name: 'Eckhart Tolle',
       category: 'Non-Fiction',
       bio: 'Author writing on mindfulness, awareness, and living in the present.',
-      rating: 4.8,
     ),
     Author(
       id: 'emily-rose',
       name: 'Emily Rose',
       category: 'Poets',
       bio: 'Contemporary poet and essayist exploring reading and self-reflection.',
-      rating: 4.7,
     ),
     Author(
       id: 'david-miller',
       name: 'David Miller',
       category: 'Playwrights',
       bio: 'Playwright and technology writer crafting modern narratives.',
-      rating: 4.6,
     ),
     Author(
       id: 'stephen-hawking',
       name: 'Stephen Hawking',
       category: 'Non-Fiction',
       bio: 'Theoretical physicist who brought cosmology to readers worldwide.',
-      rating: 4.9,
     ),
   ];
-
-
 
   static List<CartItem> get cartItems => [
     CartItem(

@@ -6,7 +6,6 @@ class Book {
   final String? description;
   final String? category;
   final double? price;
-  final double? rating;
   final int? pages;
   final String? language;
   final String? status;
@@ -19,7 +18,6 @@ class Book {
     this.description,
     this.category,
     this.price,
-    this.rating,
     this.pages,
     this.language,
     this.status,
@@ -34,7 +32,6 @@ class Book {
       description: json['description'] as String?,
       category: json['category'] as String?,
       price: (json['price'] as num?)?.toDouble(),
-      rating: (json['rating'] as num?)?.toDouble(),
       pages: (json['pages'] as num?)?.toInt(),
       language: json['language'] as String?,
       status: json['status'] as String?,
@@ -50,7 +47,6 @@ class Book {
       'description': description,
       'category': category,
       'price': price,
-      'rating': rating,
       'pages': pages,
       'language': language,
       'status': status,

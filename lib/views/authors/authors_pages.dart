@@ -10,7 +10,6 @@ import 'package:frontend/widgets/custom_search_bar.dart';
 import 'package:frontend/widgets/empty_state_widget.dart';
 import 'package:frontend/widgets/horizontal_filter_tabs.dart';
 import 'package:frontend/widgets/loading_widget.dart';
-import 'package:frontend/widgets/star_rating_bar.dart';
 import 'package:get/get.dart';
 
 class AuthorsPage extends GetView<AuthorsController> {
@@ -156,8 +155,6 @@ class AuthorDetailsPage extends GetView<AuthorsController> {
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: AppColors.grey500),
               ),
-              const SizedBox(height: 10),
-              StarRatingBar(rating: author.rating, starSize: 18),
             ],
           ),
         ),

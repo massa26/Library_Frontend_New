@@ -11,7 +11,6 @@ import 'package:frontend/widgets/custom_app_bar.dart';
 import 'package:frontend/widgets/custom_button.dart';
 import 'package:frontend/widgets/empty_state_widget.dart';
 import 'package:frontend/widgets/favorite_button.dart';
-import 'package:frontend/widgets/star_rating_bar.dart';
 import 'package:get/get.dart';
 
 class BookDetailsPage extends StatelessWidget {
@@ -38,7 +37,6 @@ class BookDetailsPage extends StatelessWidget {
     final author = hasAuthor ? book.author!.trim() : 'Unknown Author';
     final description =
         book.description ?? 'No description available for this book.';
-    final rating = book.rating ?? 4.8;
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -125,8 +123,6 @@ class BookDetailsPage extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            StarRatingBar(rating: rating, starSize: 20),
             const SizedBox(height: 24),
             Text(
               'About this book',

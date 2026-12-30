@@ -41,7 +41,6 @@ class MockProfileService extends ProfileService {
           'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500',
       description: 'A fast-paced mystery woven through art, history, and hidden symbols.',
       price: 19.99,
-      rating: 4.7,
     ),
     const Book(
       id: 'atomic-habits',
@@ -53,7 +52,6 @@ class MockProfileService extends ProfileService {
       description:
           'An easy and proven way to build good habits and break bad ones.',
       price: 19.99,
-      rating: 4.9,
     ),
     const Book(
       id: 'alchemist',
@@ -65,7 +63,6 @@ class MockProfileService extends ProfileService {
       description:
           'A fable about following your dreams and listening to your heart.',
       price: 14.99,
-      rating: 4.8,
     ),
     const Book(
       id: 'deep-work',
@@ -76,7 +73,6 @@ class MockProfileService extends ProfileService {
           'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=500',
       description: 'Rules for focused success and meaningful productivity in a distracted world.',
       price: 21.00,
-      rating: 4.7,
     ),
   ];
 
